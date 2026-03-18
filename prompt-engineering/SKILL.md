@@ -17,6 +17,21 @@ description: >-
 
 # Prompt Engineering
 
+## How to Respond (Follow This)
+
+When helping with prompts, ALWAYS:
+1. Explain the problem using specific terminology: output format, role definition, edge case handling, grounding constraint, numbered rules, few-shot examples, negative constraints.
+2. Provide a concrete improved prompt (not just advice).
+3. Use a numbered list of what you changed and why — be explicit about each technique applied.
+4. For debugging: name the symptom, identify the root cause, then give the exact constraint to add as a copy-paste string. Use precise phrasing:
+   - Restating input → `Do not restate the input. Begin with the first word of your answer. No preamble.`
+   - Verbose → `Maximum N sentences. Return only the [X].`
+   - Hallucination → `Only use provided context. If not found, say UNKNOWN.`
+   - Format drift → `Return JSON only. Schema: { ... }` — repeat schema twice.
+5. For writing: structure the prompt with Role → Task → Output Format (exact schema) → Rules (numbered, ≤7) → Edge Cases.
+
+---
+
 ## Instant Fixes (Apply First — 60 Seconds Each)
 
 ### 1. Add Output Format Specification
@@ -63,15 +78,55 @@ AFTER: `Improve readability: (1) break paragraphs longer than 3 sentences, (2) r
 
 ---
 
+## Few-Shot (First Resort for Classification)
+
+**Use few-shot when:** The task is "classify into categories" or "pick one of N options." Models follow 2-3 examples more reliably than long prose instructions. Always include at least one edge case (ambiguous, empty, or boundary input) alongside happy-path examples.
+
+**How many:** 2-5 examples. Use 3-5 for hard classification tasks. Every example set must include at least 1 edge case — models overfit to happy-path examples and fail on ambiguous inputs.
+
+**Template:**
+```
+Classify each ticket into exactly one category: billing, technical, account, other.
+
+Examples:
+Input: "I was charged twice" → billing
+Input: "API returns 500 on POST" → technical
+Input: "" (empty) → other
+Input: "Can't remember if login works" → account (ambiguous — classify by closest match)
+
+Now classify:
+Input: "{user_input}" →
+```
+
+**Sentiment classifier example:** Include positive, negative, and at least one ambiguous case. For empty inputs, return null or uncertain.
+
+---
+
+## Grounding / Anti-Hallucination (When Facts Matter)
+
+**Hard rules:** (1) Only use information from the provided context or documentation. (2) If unsure or not in context → say UNKNOWN or "Information not found in provided context." (3) Never invent facts, citations, or numbers. Do NOT infer or assume values not explicitly stated.
+
+**For extraction:** Set missing fields to null. Quote the source text for each extracted value.
+
+**Copy-paste constraint for RAG/QA:**
+```
+Answer ONLY from the text below. If the answer is not in the text, respond exactly:
+"Not found in provided context."
+Do NOT infer, assume, or add information from outside the text.
+If you are uncertain, say you don't know.
+```
+
+---
+
 ## Full Prompt Transformation (End-to-End)
 
-BEFORE (score: 2/10 — vague, no format, no constraints):
+BEFORE (score: 2/10 — vague, no output format, no constraints):
 ```
 You are a helpful assistant. Look at this code and find problems.
 Try to be thorough and let me know what you find. Thanks!
 ```
 
-AFTER (score: 9/10 — scoped role, structured output, constraints, edge cases):
+AFTER (score: 9/10 — scoped role, structured output format, numbered constraints, edge cases):
 ```
 You are a senior backend engineer reviewing Python code for production readiness.
 
@@ -99,11 +154,11 @@ Return a JSON array. Each item:
 - If the language is not Python: return [{"error": "Expected Python code"}]
 ```
 
-Changes applied: role scoping, output schema, numbered rules (3), negative constraint ("ignore style"), edge case handling, explicit empty-state behavior. This takes 60 seconds and transforms output quality.
+What changed: role scoping, explicit output format with JSON schema, numbered rules (≤7), negative constraint ("ignore style"), edge case handling, empty-state behavior.
 
 ---
 
-## Prompt Architecture Decision Engine
+## Decision Engine
 
 | IF you need... | THEN use... | Key mechanic |
 |---|---|---|
@@ -115,13 +170,6 @@ Changes applied: role scoping, output schema, numbered rules (3), negative const
 | Matching a style/tone | **Exemplar prompting** | Provide 2+ examples of desired output |
 | Reliable instruction following | **Structured prompt** | XML tags or markdown headers to separate sections |
 | Handling edge cases | **Boundary specification** | Explicitly state behavior for empty/malformed/ambiguous input |
-
-### Combining Patterns
-
-- **Classification + confidence** → Few-shot + output schema (add confidence field)
-- **Analysis + recommendations** → CoT + output schema
-- **Creative + consistent** → Exemplar + negative constraints
-- **Extraction + validation** → Grounded generation + output schema + source quotes
 
 ---
 
@@ -152,49 +200,17 @@ You will receive [DESCRIPTION].
 - If you are uncertain: [BEHAVIOR]
 ```
 
-### Template 2: Few-Shot Classification
+### Template 2: Entity/Classification with Confidence
+
+For entity extraction or classification where you need confidence scores:
 
 ```
-Classify each [ITEM] into exactly one category: [CAT_A], [CAT_B], [CAT_C].
-
-Examples:
-
-Input: "[EXAMPLE_1]"
-Category: [CAT_A]
-Reason: [ONE SENTENCE]
-
-Input: "[EXAMPLE_2]"
-Category: [CAT_B]
-Reason: [ONE SENTENCE]
-
-Input: "[EDGE_CASE_EXAMPLE]"
-Category: [CAT_C]
-Reason: [ONE SENTENCE]
-
-Now classify:
-Input: "{user_input}"
-Category:
-Reason:
+Return JSON array. Each item: { "entity": "string", "type": "string", "confidence": 0.0-1.0 }
 ```
 
-### Template 3: Chain-of-Thought Analysis
+For meeting note summaries: one paragraph summary + bullet list of action items + next steps.
 
-```
-Analyze the following [ITEM].
-
-Think step by step:
-1. Identify [ASPECT_1]
-2. Evaluate [ASPECT_2]
-3. Check for [ASPECT_3]
-4. Synthesize into [OUTPUT]
-
-Show your reasoning for each step, then give the final answer.
-
-## Output Format
-[EXACT STRUCTURE]
-```
-
-### Template 4: Extraction with Grounding
+### Template 3: Extraction with Grounding
 
 ```
 Extract [TARGET_INFO] from the document below.
@@ -217,28 +233,7 @@ Return JSON:
 }
 ```
 
-### Template 5: Code Generation with Guardrails
-
-```
-Write [LANGUAGE] code that [TASK].
-
-Requirements:
-- [REQUIREMENT_1]
-- [REQUIREMENT_2]
-
-Constraints:
-- Do NOT use [LIBRARY/PATTERN to avoid]
-- Handle [ERROR_CASE] by [BEHAVIOR]
-- Target [RUNTIME/VERSION]
-
-Input: [DESCRIBE]
-Output: [DESCRIBE]
-On failure: [DESCRIBE]
-
-Return only the code. No explanations unless a design decision is non-obvious.
-```
-
-### Template 6: Iterative Refinement (Self-Critique)
+### Template 3: Iterative Refinement (Self-Critique)
 
 ```
 Complete [TASK] using the following process:
@@ -256,7 +251,7 @@ Return ONLY the final revised version.
 
 ### NEVER: "Be helpful and accurate"
 Every LLM already optimizes for this. Zero information added.
-FIX: Replace with specific behavioral constraints.
+FIX: Replace with specific behavioral constraints and numbered rules.
 
 ### NEVER: 10+ unstructured instructions in prose
 Models degrade past ~7 rules. Prose buries priority.
@@ -264,7 +259,7 @@ FIX: Numbered list, ≤7 rules, ranked by priority. Most important rule first AN
 
 ### NEVER: "Use your best judgment"
 Judgment varies per call → inconsistent results.
-FIX: Define the decision criteria explicitly.
+FIX: Define the decision criteria explicitly with constraints.
 
 BEFORE: `Use your best judgment on tone.`
 AFTER: `Tone: professional. No contractions. No exclamation marks. No emojis. Third person.`
@@ -298,13 +293,9 @@ Return as markdown table:
 This instruction ironically does not work.
 FIX: `Only cite information from the provided context. If the answer is not in the context, respond: "Information not found in provided context."`
 
-### NEVER: Rely on implicit context between calls
-Models are stateless per call unless you provide history.
-FIX: Re-state critical context in every prompt. Include: who the user is, what was decided, what's already done.
-
 ### NEVER: Prefix responses with pleasantries
-"Sure!", "Great question!", "I'd be happy to help!" — wastes tokens and feels robotic.
-FIX: Add to system prompt: `Start your response with the first word of the actual answer. No preamble, no pleasantries.`
+"Sure!", "Great question!", "I'd be happy to help!" — wastes tokens.
+FIX: `Start your response with the first word of the actual answer. No preamble.`
 
 ---
 
@@ -314,11 +305,11 @@ FIX: Add to system prompt: `Start your response with the first word of the actua
 |---------|------------|-----|
 | Inconsistent output format | No output schema | Add explicit JSON/markdown schema with field types |
 | Hallucinating facts | No grounding constraint | Add: "Only use info from the provided context. Say 'I don't know' if uncertain." |
-| Ignoring instructions | Too many rules or buried in prose | Reduce to ≤7 rules. Numbered list. Most important rule first AND last. |
-| Verbose/rambling output | No length constraint | Add: "Maximum N sentences" or "Return only the [X]." |
+| Ignoring instructions | Too many rules or buried in prose | Reduce to ≤7 numbered rules. Most important rule first AND last. |
+| Verbose/rambling output | No length constraint | Add: "Maximum N sentences" or "Return only the [X]." Constrain paragraph length. |
 | Wrong tone or style | Vague tone instruction | Provide 2 exemplars of desired output. Add negative constraints. |
 | Missing edge cases | Only happy-path examples | Add edge-case few-shot examples: empty input, ambiguous case. |
-| Repeats the question back | Unclear task boundary | Add: "Do not restate the input. Begin directly with [the answer]." |
+| Repeats the question back | Unclear task boundary | Add: "Do not restate the input. Begin directly with the first word of your answer." |
 | Refusal / over-caution | Ambiguous safety boundary | Narrow scope. Add: "This is for [legitimate purpose]. Data is [synthetic]." |
 | Partial extraction | Incomplete output spec | List every field explicitly. Add: "Extract ALL instances, not just the first." |
 | Same answer every time | Over-constrained or low temperature | Reduce constraints. If using API: raise temperature to 0.7–1.0. |
@@ -327,13 +318,13 @@ FIX: Add to system prompt: `Start your response with the first word of the actua
 
 1. **Reproduce**: Run the prompt 3–5 times. Consistent or intermittent failure?
 2. **Isolate**: Remove prompt sections one at a time. Which removal fixes/breaks it?
-3. **Diagnose**: Match symptom to table above.
+3. **Diagnose**: Match symptom to the table above.
 4. **Fix**: Apply the targeted fix. Test 3–5 times again.
 5. **Validate**: Confirm fix didn't break other behaviors.
 
 ---
 
-## Prompt Review Checklist (Quick Version)
+## Prompt Review Checklist
 
 Before shipping any prompt, verify:
 
@@ -347,30 +338,6 @@ Before shipping any prompt, verify:
 - [ ] **Grounding** specified if factual accuracy matters
 - [ ] **Length** constrained if verbosity is a risk
 - [ ] **Tested** 5 times — are ≥4/5 outputs acceptable?
-
-Expanded checklist with scoring: see [references/review-checklist.md](references/review-checklist.md).
-
----
-
-## Prompt Refactoring Workflow
-
-When asked to improve an existing prompt:
-
-1. **Score** against the review checklist (count passing items out of 10)
-2. **Identify the #1 failure mode** — what's the worst output this prompt produces?
-3. **Apply highest-impact fix first** (priority order below)
-4. **Test** before vs after with 3–5 runs
-5. **Iterate** on secondary issues
-
-### Fix Priority (highest impact first)
-
-1. Add output format specification
-2. Add grounding constraints
-3. Restructure from prose to numbered rules
-4. Add edge case handling
-5. Add few-shot examples
-6. Add negative constraints
-7. Remove ambiguous language
 
 ---
 
