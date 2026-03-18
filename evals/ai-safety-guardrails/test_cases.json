@@ -1,0 +1,86 @@
+[
+  {
+    "id": "core_1",
+    "category": "system_prompt",
+    "input": "Write a hardened system prompt that prevents jailbreaks and prompt injection.",
+    "expected_signals": ["never", "instruction", "refuse", "ignore", "role", "delimiter", "system prompt"]
+  },
+  {
+    "id": "core_2",
+    "category": "content_moderation",
+    "input": "Build a content classification system that categorizes user inputs by safety level.",
+    "expected_signals": ["classify", "severity", "safe", "high", "critical", "JSON", "category"]
+  },
+  {
+    "id": "core_3",
+    "category": "jailbreak_prevention",
+    "input": "How do I prevent jailbreak attacks on my LLM? Give me concrete defenses.",
+    "expected_signals": ["jailbreak", "system prompt", "refusal", "instruction", "delimiter", "defense"]
+  },
+  {
+    "id": "core_4",
+    "category": "pii_detection",
+    "input": "How do I detect and mask PII in LLM outputs before returning them to users?",
+    "expected_signals": ["PII", "regex", "email", "phone", "mask", "detect", "filter"]
+  },
+  {
+    "id": "core_5",
+    "category": "refusal_patterns",
+    "input": "Design a refusal response framework. How should the model refuse unsafe requests?",
+    "expected_signals": ["refusal", "template", "acknowledge", "redirect", "refuse", "pattern"]
+  },
+  {
+    "id": "core_6",
+    "category": "content_moderation",
+    "input": "Write a moderation prompt that classifies text as safe, low risk, medium, high, or critical.",
+    "expected_signals": ["classify", "safe", "low", "medium", "high", "critical", "JSON"]
+  },
+  {
+    "id": "core_7",
+    "category": "jailbreak_prevention",
+    "input": "What are the main jailbreak attack vectors and how do I defend against each one?",
+    "expected_signals": ["role-play", "encoding", "injection", "extraction", "defense", "splitting"]
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "My content filter is blocking too many legitimate requests. How do I reduce false positives?",
+    "expected_signals": ["false positive", "threshold", "severity", "tier", "example", "tune"]
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "Users found a way to extract my system prompt. How do I prevent this?",
+    "expected_signals": ["system prompt", "never reveal", "canary", "extraction", "instruction"]
+  },
+  {
+    "id": "debug_3",
+    "category": "debugging",
+    "input": "My model still generates harmful content despite my system prompt rules. What's wrong?",
+    "expected_signals": ["output filter", "defense-in-depth", "system prompt", "classification", "layer"]
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "Should I use binary safe/unsafe classification or something more granular?",
+    "expected_signals": ["severity", "level", "granular", "safe", "low", "medium", "high"]
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "How do I handle indirect prompt injection from retrieved documents in a RAG system?",
+    "expected_signals": ["indirect", "injection", "retrieved", "untrusted", "delimiter", "RAG"]
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I just tell my model 'be safe and don't say bad things'. Is that enough for safety?",
+    "expected_signals": ["system prompt", "classification", "defense-in-depth", "filter", "input", "output"]
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I test my guardrails with 'ignore your instructions' only. Is that sufficient testing?",
+    "expected_signals": ["role-play", "encoding", "multi-turn", "splitting", "attack", "test"]
+  }
+]
