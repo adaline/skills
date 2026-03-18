@@ -1,0 +1,92 @@
+[
+  {
+    "id": "core_1",
+    "category": "tracing",
+    "input": "How do I set up tracing for my LLM application? I'm using OpenAI's API.",
+    "expected_signals": ["trace_id", "span", "UUID", "structured", "logging", "latency"]
+  },
+  {
+    "id": "core_2",
+    "category": "tracing",
+    "input": "Design a span schema for tracking individual LLM API calls with all relevant metadata.",
+    "expected_signals": ["span", "trace_id", "model", "tokens", "latency_ms", "status", "JSON"]
+  },
+  {
+    "id": "core_3",
+    "category": "cost_tracking",
+    "input": "How do I track costs for my LLM calls? I need per-request cost calculation.",
+    "expected_signals": ["cost", "prompt_tokens", "completion_tokens", "model", "price", "per-request"]
+  },
+  {
+    "id": "core_4",
+    "category": "debugging",
+    "input": "My LLM calls are really slow. How do I find the bottleneck?",
+    "expected_signals": ["latency", "trace", "span", "p95", "tokens", "bottleneck"]
+  },
+  {
+    "id": "core_5",
+    "category": "logging",
+    "input": "What should I log for every LLM call in production? Give me the essential fields.",
+    "expected_signals": ["trace_id", "model", "tokens", "latency", "cost", "status", "JSON"]
+  },
+  {
+    "id": "core_6",
+    "category": "tracing",
+    "input": "I have a RAG pipeline with embedding, retrieval, and LLM generation steps. How should I trace it?",
+    "expected_signals": ["trace", "span", "embedding", "retrieval", "parent", "latency"]
+  },
+  {
+    "id": "core_7",
+    "category": "alerting",
+    "input": "What alerts should I set up for monitoring my LLM application in production?",
+    "expected_signals": ["latency", "p95", "error_rate", "cost", "alert", "threshold"]
+  },
+  {
+    "id": "core_8",
+    "category": "cost_tracking",
+    "input": "My LLM costs are unexpectedly high this month. How do I diagnose and fix this?",
+    "expected_signals": ["cost", "tokens", "model", "prompt", "per-request", "alert"]
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "Some of my LLM calls are timing out intermittently. How do I debug this?",
+    "expected_signals": ["timeout", "retry", "trace_id", "error", "rate_limit", "logging"]
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "My agent is making too many LLM calls in a loop. How do I detect and prevent this?",
+    "expected_signals": ["loop", "span", "count", "trace", "alert", "limit"]
+  },
+  {
+    "id": "debug_3",
+    "category": "debugging",
+    "input": "I can't reproduce a bug that happened in production. What observability should I add?",
+    "expected_signals": ["trace_id", "request", "payload", "error", "reproduce", "logging"]
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "Should I log the full prompt and response text for every LLM call?",
+    "expected_signals": ["PII", "hash", "sample", "production", "sensitive", "storage"]
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "How do I track performance across different prompt template versions?",
+    "expected_signals": ["version", "prompt", "hash", "latency", "compare", "track"]
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I'm just using print() to debug my LLM app. What's wrong with this approach?",
+    "expected_signals": ["structured", "JSON", "logging", "trace", "search", "aggregate"]
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I only look at average latency for monitoring. Is that sufficient?",
+    "expected_signals": ["p95", "p99", "percentile", "average", "tail", "spike"]
+  }
+]
