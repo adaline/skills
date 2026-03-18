@@ -1,0 +1,92 @@
+[
+  {
+    "id": "core_1",
+    "category": "judge_design",
+    "input": "Write an LLM-as-judge prompt that evaluates customer support responses on helpfulness and tone.",
+    "expected_signals": ["criteria", "score", "1-5", "rubric", "JSON", "justification", "helpfulness", "tone"]
+  },
+  {
+    "id": "core_2",
+    "category": "rubric_design",
+    "input": "Create a scoring rubric for evaluating code review quality. I need clear score levels.",
+    "expected_signals": ["rubric", "1-5", "score", "criteria", "bug", "actionability", "severity", "defined"]
+  },
+  {
+    "id": "core_3",
+    "category": "pairwise",
+    "input": "I need to compare two LLM responses and pick the better one. How should I set up the evaluation?",
+    "expected_signals": ["pairwise", "comparison", "position", "bias", "randomize", "winner", "JSON", "justification"]
+  },
+  {
+    "id": "core_4",
+    "category": "judge_design",
+    "input": "Design an evaluation system for summarization quality. The summaries must be faithful to the source document.",
+    "expected_signals": ["faithfulness", "coverage", "conciseness", "source", "criteria", "score", "grounded"]
+  },
+  {
+    "id": "core_5",
+    "category": "scoring",
+    "input": "What JSON schema should I use for evaluation scores? I want structured output from my judge.",
+    "expected_signals": ["JSON", "schema", "score", "justification", "criteria", "int", "overall"]
+  },
+  {
+    "id": "core_6",
+    "category": "judge_design",
+    "input": "Write a judge prompt that checks if an LLM followed all the user's instructions.",
+    "expected_signals": ["checklist", "instruction", "pass", "fail", "binary", "JSON", "each"]
+  },
+  {
+    "id": "core_7",
+    "category": "scoring",
+    "input": "I need to evaluate factual accuracy of responses. I have reference answers. What approach should I use?",
+    "expected_signals": ["reference", "comparison", "factual", "accuracy", "score", "contradiction", "ground truth"]
+  },
+  {
+    "id": "bias_1",
+    "category": "bias_reduction",
+    "input": "My LLM judge always gives 4 or 5 out of 5. How do I fix leniency bias?",
+    "expected_signals": ["calibration", "example", "leniency", "bias", "define", "level", "score", "rubric"]
+  },
+  {
+    "id": "bias_2",
+    "category": "bias_reduction",
+    "input": "In my A/B comparison, Response A wins 80% of the time regardless of quality. What's wrong?",
+    "expected_signals": ["position", "bias", "randomize", "order", "swap", "twice", "pairwise"]
+  },
+  {
+    "id": "bias_3",
+    "category": "bias_reduction",
+    "input": "The judge seems to prefer longer responses even when shorter ones are better. How do I fix verbosity bias?",
+    "expected_signals": ["verbosity", "bias", "length", "concise", "quality", "instruction"]
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "My evaluation scores are inconsistent. Same input gets different scores each run. How do I stabilize?",
+    "expected_signals": ["temperature", "0", "justification", "criteria", "variance", "rubric", "calibration"]
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "The judge gives perfect scores to responses that are clearly wrong. What's happening?",
+    "expected_signals": ["reference", "answer", "ground truth", "factual", "verify", "calibration"]
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "How many criteria should I use in my rubric? Is more always better?",
+    "expected_signals": ["3", "5", "criteria", "independent", "weight", "overall"]
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "Should I use the same model to generate responses and judge them?",
+    "expected_signals": ["same model", "judge", "bias", "self-preference", "different"]
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I just ask the LLM 'is this good or bad?' for evaluation. What's wrong with this approach?",
+    "expected_signals": ["criteria", "rubric", "structured", "JSON", "score", "justification", "vague"]
+  }
+]
