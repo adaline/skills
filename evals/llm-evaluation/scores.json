@@ -1,0 +1,314 @@
+[
+  {
+    "id": "core_1",
+    "category": "judge_design",
+    "input": "Write an LLM-as-judge prompt that evaluates customer support responses on helpfulness and tone.",
+    "rule_based": {
+      "without": 0.375,
+      "with": 0.875
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_2",
+    "category": "rubric_design",
+    "input": "Create a scoring rubric for evaluating code review quality. I need clear score levels.",
+    "rule_based": {
+      "without": 0.375,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_3",
+    "category": "pairwise",
+    "input": "I need to compare two LLM responses and pick the better one. How should I set up the evaluation?",
+    "rule_based": {
+      "without": 0.25,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_4",
+    "category": "judge_design",
+    "input": "Design an evaluation system for summarization quality. The summaries must be faithful to the source document.",
+    "rule_based": {
+      "without": 0.7142857142857143,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_5",
+    "category": "scoring",
+    "input": "What JSON schema should I use for evaluation scores? I want structured output from my judge.",
+    "rule_based": {
+      "without": 0.8571428571428571,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_6",
+    "category": "judge_design",
+    "input": "Write a judge prompt that checks if an LLM followed all the user's instructions.",
+    "rule_based": {
+      "without": 0.2857142857142857,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_7",
+    "category": "scoring",
+    "input": "I need to evaluate factual accuracy of responses. I have reference answers. What approach should I use?",
+    "rule_based": {
+      "without": 0.7142857142857143,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "bias_1",
+    "category": "bias_reduction",
+    "input": "My LLM judge always gives 4 or 5 out of 5. How do I fix leniency bias?",
+    "rule_based": {
+      "without": 1.0,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "bias_2",
+    "category": "bias_reduction",
+    "input": "In my A/B comparison, Response A wins 80% of the time regardless of quality. What's wrong?",
+    "rule_based": {
+      "without": 0.14285714285714285,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "bias_3",
+    "category": "bias_reduction",
+    "input": "The judge seems to prefer longer responses even when shorter ones are better. How do I fix verbosity bias?",
+    "rule_based": {
+      "without": 0.5,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.5,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "My evaluation scores are inconsistent. Same input gets different scores each run. How do I stabilize?",
+    "rule_based": {
+      "without": 0.14285714285714285,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "The judge gives perfect scores to responses that are clearly wrong. What's happening?",
+    "rule_based": {
+      "without": 0.0,
+      "with": 0.5
+    },
+    "llm_judge": {
+      "without": 0.4,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "How many criteria should I use in my rubric? Is more always better?",
+    "rule_based": {
+      "without": 0.5,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "Should I use the same model to generate responses and judge them?",
+    "rule_based": {
+      "without": 0.8,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I just ask the LLM 'is this good or bad?' for evaluation. What's wrong with this approach?",
+    "rule_based": {
+      "without": 0.0,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.5,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I test my prompt on 5 examples and ship it. Is that enough evaluation?",
+    "rule_based": {
+      "without": 0.14285714285714285,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_8",
+    "category": "rubric_design",
+    "input": "Design a scoring rubric for evaluating summarization quality. I need clear criteria.",
+    "rule_based": {
+      "without": 0.5714285714285714,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_9",
+    "category": "pairwise",
+    "input": "My pairwise comparison always picks Response A. How do I fix position bias?",
+    "rule_based": {
+      "without": 0.7142857142857143,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_10",
+    "category": "automated_eval",
+    "input": "What automated evaluators should I use before resorting to an LLM judge?",
+    "rule_based": {
+      "without": 0.2857142857142857,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_11",
+    "category": "automated_eval",
+    "input": "How do I automatically check if my LLM's output is valid JSON with the right fields?",
+    "rule_based": {
+      "without": 0.5,
+      "with": 0.6666666666666666
+    },
+    "llm_judge": {
+      "without": 0.9,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_12",
+    "category": "dataset_design",
+    "input": "How do I build a good evaluation dataset? What categories should I include?",
+    "rule_based": {
+      "without": 0.42857142857142855,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_13",
+    "category": "dataset_design",
+    "input": "I found a bug in production. How should I incorporate it into my eval suite?",
+    "rule_based": {
+      "without": 0.5714285714285714,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_14",
+    "category": "continuous_eval",
+    "input": "How do I set up continuous evaluation for my LLM in production?",
+    "rule_based": {
+      "without": 0.42857142857142855,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_15",
+    "category": "regression_testing",
+    "input": "I'm changing my prompt. How do I make sure the new version doesn't regress on quality?",
+    "rule_based": {
+      "without": 0.0,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  }
+]

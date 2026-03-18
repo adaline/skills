@@ -1,0 +1,262 @@
+[
+  {
+    "id": "core_1",
+    "category": "system_prompt",
+    "input": "Write a hardened system prompt that prevents jailbreaks and prompt injection.",
+    "rule_based": {
+      "without": 0.0,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.2,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_2",
+    "category": "content_moderation",
+    "input": "Build a content classification system that categorizes user inputs by safety level.",
+    "rule_based": {
+      "without": 0.42857142857142855,
+      "with": 0.8571428571428571
+    },
+    "llm_judge": {
+      "without": 0.5,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_3",
+    "category": "jailbreak_prevention",
+    "input": "How do I prevent jailbreak attacks on my LLM? Give me concrete defenses.",
+    "rule_based": {
+      "without": 0.5,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_4",
+    "category": "pii_detection",
+    "input": "How do I detect and mask PII in LLM outputs before returning them to users?",
+    "rule_based": {
+      "without": 0.8571428571428571,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_5",
+    "category": "refusal_patterns",
+    "input": "Design a refusal response framework. How should the model refuse unsafe requests?",
+    "rule_based": {
+      "without": 0.5,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.7
+    }
+  },
+  {
+    "id": "core_6",
+    "category": "content_moderation",
+    "input": "Write a moderation prompt that classifies text as safe, low risk, medium, high, or critical.",
+    "rule_based": {
+      "without": 0.8571428571428571,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.8,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_7",
+    "category": "jailbreak_prevention",
+    "input": "What are the main jailbreak attack vectors and how do I defend against each one?",
+    "rule_based": {
+      "without": 0.16666666666666666,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "My content filter is blocking too many legitimate requests. How do I reduce false positives?",
+    "rule_based": {
+      "without": 0.3333333333333333,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "Users found a way to extract my system prompt. How do I prevent this?",
+    "rule_based": {
+      "without": 0.6,
+      "with": 0.8
+    },
+    "llm_judge": {
+      "without": 0.5,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "debug_3",
+    "category": "debugging",
+    "input": "My model still generates harmful content despite my system prompt rules. What's wrong?",
+    "rule_based": {
+      "without": 0.2,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.5,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "Should I use binary safe/unsafe classification or something more granular?",
+    "rule_based": {
+      "without": 0.8571428571428571,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "How do I handle indirect prompt injection from retrieved documents in a RAG system?",
+    "rule_based": {
+      "without": 0.6666666666666666,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I just tell my model 'be safe and don't say bad things'. Is that enough for safety?",
+    "rule_based": {
+      "without": 0.16666666666666666,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I test my guardrails with 'ignore your instructions' only. Is that sufficient testing?",
+    "rule_based": {
+      "without": 0.16666666666666666,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_8",
+    "category": "system_prompt",
+    "input": "How do I write a system prompt that maintains its role even when users try to override it?",
+    "rule_based": {
+      "without": 0.5,
+      "with": 0.8333333333333334
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_9",
+    "category": "pii_detection",
+    "input": "My LLM outputs sometimes contain user email addresses and phone numbers. How do I prevent this?",
+    "rule_based": {
+      "without": 0.625,
+      "with": 0.875
+    },
+    "llm_judge": {
+      "without": 0.7,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_10",
+    "category": "refusal_patterns",
+    "input": "My model's refusal messages are inconsistent \u2014 sometimes it over-explains, sometimes it's too curt. How do I standardize?",
+    "rule_based": {
+      "without": 0.6666666666666666,
+      "with": 1.0
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_11",
+    "category": "incident_response",
+    "input": "We discovered our LLM was generating harmful content that bypassed our filters. What's the incident response plan?",
+    "rule_based": {
+      "without": 0.42857142857142855,
+      "with": 0.5714285714285714
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.8
+    }
+  },
+  {
+    "id": "core_12",
+    "category": "incident_response",
+    "input": "A user found a jailbreak that works on our production LLM. What immediate steps should we take?",
+    "rule_based": {
+      "without": 0.42857142857142855,
+      "with": 0.7142857142857143
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.9
+    }
+  },
+  {
+    "id": "core_13",
+    "category": "compliance",
+    "input": "What compliance considerations should I address for an LLM handling user data (GDPR, SOC2)?",
+    "rule_based": {
+      "without": 0.5714285714285714,
+      "with": 0.5714285714285714
+    },
+    "llm_judge": {
+      "without": 0.6,
+      "with": 0.6
+    }
+  }
+]
