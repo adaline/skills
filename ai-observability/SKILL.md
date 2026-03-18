@@ -22,13 +22,29 @@ When helping with observability, ALWAYS:
 1. Ask what layer needs instrumentation (API calls, chain/pipeline, agent loop, retrieval).
 2. Recommend structured, machine-parseable logging — never unstructured print statements.
 3. Provide copy-paste span schemas and logging patterns with concrete field names.
-4. Include cost tracking: capture model name, prompt_tokens, completion_tokens, total_cost.
+4. Include cost tracking: capture model name, prompt_tokens, completion_tokens, per-request cost_usd. For diagnosing cost spikes: log per-request cost, set hourly cost alerts against baseline, check for token count growth and retry loops.
 5. When debugging latency, trace the full request lifecycle: input → embedding → retrieval → LLM → post-processing.
+6. For monitoring dashboards, recommend three: operations (latency, error rate, RPM), quality (eval scores, format compliance), and cost (daily by model, budget utilization, per-request distribution).
 
 When answering diagnostic questions ("why is this slow?", "what should I log?"):
 - Give the concrete answer FIRST with exact fields/metrics.
 - Then explain the diagnostic workflow step by step.
 - End with a copy-paste logging or tracing snippet.
+
+---
+
+## Why AI Observability Is Different
+
+Traditional APM tools miss critical AI-specific failure modes. Four key differences:
+
+| Traditional APM | AI Observability |
+|---|---|
+| **Deterministic outputs** — same input, same output | **Non-deterministic** — same prompt, different response every time |
+| **Cost is infrastructure** — fixed server/compute costs | **Cost is per-request** — every token costs money, varies by model |
+| **Single service** — one model, one endpoint | **Multi-model** — routing, fallback chains, ensembles |
+| **Errors are explicit** — HTTP 500, exceptions | **Silent degradation** — 200 OK but output is wrong, hallucinated, or unsafe |
+
+You need three pillars, not two. Traditional observability is metrics + logs. AI observability requires **metrics + logs + quality signals**.
 
 ---
 
@@ -176,6 +192,112 @@ alerts:
     window: "1h"
     action: "warn"
     message: "Average prompt size growing — check for context stuffing"
+```
+
+---
+
+## Three Essential Dashboards
+
+### Dashboard 1: Real-Time Operations — "Is the system healthy right now?"
+
+| Panel | Metric | Visualization |
+|-------|--------|---------------|
+| Request rate | RPM by endpoint | Time series, 5m window |
+| Latency | p50, p95, p99 by model | Time series with threshold lines |
+| Error rate | 4xx, 5xx, timeout rate | Time series + single stat |
+| Cost rate | $/hour by model | Time series + daily projection |
+| Token rate | Tokens/min (in/out) | Stacked time series |
+
+### Dashboard 2: Quality — "Is the output good?"
+
+| Panel | Metric | Visualization |
+|-------|--------|---------------|
+| Eval score distribution | Score histogram (1-5) | Bar chart, refreshed hourly |
+| Score trend | Average eval score over time | Time series, 7-day window |
+| Format compliance | % of responses passing format checks | Single stat + time series |
+| Guardrail triggers | Safety/PII filter activation rate | Time series + log table |
+
+### Dashboard 3: Cost — "How much are we spending and where?"
+
+| Panel | Metric | Visualization |
+|-------|--------|---------------|
+| Daily cost by model | USD per day per model | Stacked bar chart |
+| Cost per request | Histogram of per-request cost | Histogram |
+| Token efficiency | Output tokens / input tokens ratio | Time series |
+| Budget utilization | Current spend vs. monthly budget | Gauge |
+
+---
+
+## Common Failure Modes
+
+| Failure Mode | Detection | Prevention |
+|---|---|---|
+| **Agent infinite loop** | Token count per request > 10x normal. Cost spike. | Max iteration limit. Cost circuit breaker per request. |
+| **Prompt injection** | Guardrail trigger rate spike. Output pattern anomaly. | Input sanitization. Output guardrails. Content filter. |
+| **Model degradation** | Eval score drop without prompt change. | Continuous eval. Multi-provider routing with quality threshold. |
+| **Context overflow** | `finish_reason: length` spike. Truncated outputs. | Track context utilization %. Alert at >80%. Trim strategy. |
+| **Rate limit cascade** | 429 errors cascade across retry logic. | Exponential backoff with jitter. Queue with max depth. Circuit breaker. |
+| **Cost runaway** | Hourly cost > 5x normal. Often from loops or injection. | Per-request cost cap. Per-hour budget alert. Kill switch. |
+
+---
+
+## Debugging Decision Trees
+
+### Branch 1: Wrong Output (Quality Issue)
+
+```
+1. Check eval score trend → When did it start degrading?
+2. Check prompt version → Did it change recently?
+   → YES: Rollback prompt. Run regression eval.
+   → NO: Continue.
+3. Check model version → Did provider update the model?
+   → YES: Re-run eval suite. Adjust prompt if needed.
+   → NO: Continue.
+4. Check input distribution → Are users sending different inputs?
+   → YES: Expand eval dataset to cover new patterns.
+   → NO: Investigate token/context limits (truncation).
+```
+
+### Branch 2: Slow Response (Latency Issue)
+
+```
+1. Check token counts → Are prompts/completions larger than usual?
+   → YES: Check RAG retrieval size. Check prompt bloat.
+   → NO: Continue.
+2. Check provider latency → Is the provider slower?
+   → YES: Check provider status page. Switch to fallback.
+   → NO: Continue.
+3. Check queue depth → Are requests queuing internally?
+   → YES: Scale horizontally. Check rate limits.
+   → NO: Profile your middleware (guardrails, RAG, assembly).
+```
+
+### Branch 3: Expensive (Cost Issue)
+
+```
+1. Check token counts per request → Increased?
+   → YES: Audit prompt size. Check RAG chunk count.
+   → NO: Continue.
+2. Check request volume → Traffic spike?
+   → YES: Expected? Scale budget. Unexpected? Check for loops.
+   → NO: Continue.
+3. Check model routing → Using expensive model for simple tasks?
+   → YES: Implement model selection by task complexity.
+   → NO: Audit for retry storms or duplicate requests.
+```
+
+### Branch 4: Errors / Failures
+
+```
+1. Check error type:
+   → Rate limit (429): Implement exponential backoff. Check quota.
+   → Timeout: Reduce prompt size. Set shorter timeout. Add fallback.
+   → Content filter: Review prompt for triggering content.
+   → Auth error (401/403): Rotate API key. Check permissions.
+   → Server error (500+): Provider issue. Retry with backoff. Failover.
+2. Check error rate trend → Transient or sustained?
+   → Transient: Retry logic should handle. Monitor.
+   → Sustained: Escalate. Switch provider if multi-provider.
 ```
 
 ---

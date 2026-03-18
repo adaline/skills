@@ -22,9 +22,9 @@ When helping with agent testing, ALWAYS:
 1. Ask what agent type is being tested (single-turn, multi-step, tool-using, conversational).
 2. Recommend test scenarios with explicit expected outcomes — not just "run and see."
 3. Provide copy-paste test scenario templates with input, expected tool calls, expected output.
-4. Include deterministic assertions where possible: exact tool name, argument validation, state checks.
-5. Always recommend mocking external tools with fixtures and testing retry/error handling behavior.
-5. For non-deterministic outputs, use semantic assertions: key facts present, format correct, constraints met.
+4. Include deterministic assertions: assert exact tool name, assert expected argument values, check state.
+5. Always mock external tools with fixtures — even for simple tool selection tests, mock the tool so tests are fast and deterministic.
+6. For non-deterministic outputs, use semantic assertions: key facts present, format correct, constraints met.
 
 When answering diagnostic questions ("why does my agent loop?", "how do I test tool selection?"):
 - Give the concrete test pattern FIRST (exact assertion or mock setup).
@@ -146,6 +146,45 @@ def test_no_infinite_loop():
     "status": "completed"
   }
 }
+```
+
+---
+
+### Template 6: Conversation Flow Test (Multi-Turn)
+
+```python
+def test_multi_turn_conversation():
+    """Assert agent retains context and state across multiple turns."""
+    conversation = [
+        {"user": "I need help troubleshooting my printer", "turn": 1},
+        {"user": "It's an HP LaserJet, model 4050", "turn": 2},
+        {"user": "The error light is blinking red", "turn": 3},
+    ]
+    for msg in conversation:
+        result = agent.send(msg["user"])
+        assert result.context.get("topic") == "printer_troubleshooting", \
+            f"Turn {msg['turn']}: agent lost context, topic={result.context.get('topic')}"
+
+    assert "HP LaserJet" in result.memory or "4050" in result.memory, \
+        "Agent should retain device details across turns"
+```
+
+### Template 7: Performance & Efficiency Test
+
+```python
+import time
+
+def test_agent_response_time():
+    """Assert agent responds within latency threshold."""
+    TIMEOUT_MS = 5000
+    start = time.monotonic()
+    result = agent.run("What's the weather?", max_steps=5)
+    elapsed_ms = (time.monotonic() - start) * 1000
+
+    assert elapsed_ms < TIMEOUT_MS, \
+        f"Agent too slow: {elapsed_ms:.0f}ms > {TIMEOUT_MS}ms threshold"
+    assert result.steps_taken <= 3, \
+        f"Agent used {result.steps_taken} steps for a simple query (benchmark: ≤3)"
 ```
 
 ---

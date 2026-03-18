@@ -88,5 +88,47 @@
     "category": "failure_case",
     "input": "I only look at average latency for monitoring. Is that sufficient?",
     "expected_signals": ["p95", "p99", "percentile", "average", "tail", "spike"]
+  },
+  {
+    "id": "core_9",
+    "category": "logging",
+    "input": "How should I structure my LLM application logs? What format and fields should I use?",
+    "expected_signals": ["JSON", "structured", "trace_id", "model", "tokens", "field", "machine"]
+  },
+  {
+    "id": "core_10",
+    "category": "alerting",
+    "input": "My LLM costs spiked 5x overnight. What alerting should I have had in place to catch this?",
+    "expected_signals": ["cost", "alert", "threshold", "budget", "hourly", "baseline", "circuit"]
+  },
+  {
+    "id": "core_11",
+    "category": "dashboard",
+    "input": "What dashboards should I build to monitor my LLM application in production?",
+    "expected_signals": ["operations", "quality", "cost", "latency", "dashboard", "metrics"]
+  },
+  {
+    "id": "core_12",
+    "category": "dashboard",
+    "input": "Design a cost monitoring dashboard for a multi-model LLM application.",
+    "expected_signals": ["cost", "model", "daily", "per-request", "budget", "token", "dashboard"]
+  },
+  {
+    "id": "core_13",
+    "category": "failure_modes",
+    "input": "What are the most common failure modes in production LLM applications and how do I detect them?",
+    "expected_signals": ["loop", "injection", "degradation", "overflow", "rate limit", "detection"]
+  },
+  {
+    "id": "core_14",
+    "category": "failure_modes",
+    "input": "My agent keeps running in circles making the same API calls. How do I detect and prevent this?",
+    "expected_signals": ["loop", "infinite", "max", "limit", "circuit breaker", "cost", "detection"]
+  },
+  {
+    "id": "debug_4",
+    "category": "debugging",
+    "input": "My LLM outputs are getting worse but there are no errors. How do I diagnose silent quality degradation?",
+    "expected_signals": ["eval", "score", "quality", "prompt", "model", "version", "degradation"]
   }
 ]

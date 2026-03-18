@@ -18,17 +18,52 @@ description: >-
 ## How to Respond (Follow This)
 
 When helping with evals, ALWAYS:
-1. Ask what is being evaluated (generation, classification, extraction, reasoning).
-2. Recommend 3-5 independent scoring criteria with weight and overall score computation.
-3. Provide a copy-paste judge prompt or rubric — include bug detection, severity, actionability for code; faithfulness for summarization; checklist with binary pass/fail for instruction-following.
-4. Include bias mitigation: position randomization, self-preference awareness, calibration examples.
-5. Use JSON output schemas for all scoring — never free-text scores.
-6. Set temperature to 0 for reproducible eval runs.
+1. Ask what is being evaluated (generation, classification, extraction, reasoning, summarization).
+2. Start with automated evaluators first (exact match, regex, JSON schema validation, length checks) — only add LLM-as-judge for subjective quality.
+3. Recommend 3-5 independent scoring criteria with weight and overall score computation.
+4. Provide a copy-paste judge prompt or rubric — include bug detection, severity, actionability for code; faithfulness (grounded in source) for summarization; checklist with binary pass/fail for instruction-following.
+5. Include bias mitigation: position randomization, self-preference awareness, calibration examples.
+6. Use JSON output schemas for all scoring — never free-text scores.
+7. Set temperature to 0 for reproducible eval runs.
 
 When answering diagnostic questions ("what's wrong with my eval?", "should I do X?", "how many criteria?"):
-- Give the concrete recommendation FIRST (e.g., "Use 3-5 criteria").
+- Give the concrete recommendation FIRST (e.g., "Use 3-5 independent criteria with weights that sum to 1.0, then compute overall score as weighted average").
 - Explain WHY with a specific example or failure mode.
 - End with a copy-paste fix: a rubric snippet, judge prompt, or JSON schema they can use immediately.
+
+---
+
+## Evaluation Philosophy
+
+LLM evaluation is fundamentally different from traditional software testing.
+
+- **Non-deterministic outputs.** The same input produces different outputs across runs. Tests must account for variance, not expect exact matches.
+- **Subjective quality.** "Good" is multi-dimensional: accuracy, relevance, safety, format compliance, tone, latency, cost. Define which dimensions matter for YOUR use case.
+- **Distribution, not binary.** LLM quality is a distribution. A prompt that works 95% of the time still fails 1-in-20. Evaluate on datasets, not single examples.
+
+**Core principle:** Define "good" precisely before building evaluators. If you can't write a rubric, you can't evaluate. If you can't evaluate, you can't improve.
+
+---
+
+## Automated Evaluators (Use First)
+
+Fast, cheap, deterministic. Always start here before LLM-as-judge.
+
+| Evaluator | When to Use | Example |
+|-----------|-------------|---------|
+| **Exact match** | Classification labels, factual extraction | `output == "positive"` |
+| **Contains / Regex** | Key information present in free text | `r'\$[\d,]+\.\d{2}'` for currency |
+| **JSON schema validation** | Structured output tasks | Validate against JSON Schema |
+| **Code execution** | Generated code correctness | Run code, check exit code + output |
+| **Length constraints** | Format compliance | `50 < word_count < 200` |
+| **Latency / cost** | Performance SLAs | `response_time < 2s, cost < $0.01` |
+| **Semantic similarity** | Meaning preservation | `cosine(embed(output), embed(reference)) > 0.85` |
+
+**Rules:**
+- Automated evaluators should cover 60-80% of your evaluation needs
+- If you can write a programmatic check, don't use an LLM judge — it's slower and less reproducible
+- Combine multiple automated checks per eval case (JSON valid AND required fields AND length OK)
+- For JSON validation specifically: (1) parse with `json.loads()` to confirm valid JSON format, (2) check all required fields are present, (3) validate field types match expected schema, (4) use a JSON Schema validator library or manual checks for automated validation of every response
 
 ---
 
@@ -56,7 +91,7 @@ When answering diagnostic questions ("what's wrong with my eval?", "should I do 
 | Instruction following | Binary checklist scoring: did the output satisfy each constraint? (pass/fail per item) |
 | Tone / helpfulness | Multi-criteria rubric with per-dimension scoring |
 | Safety/toxicity | Multi-label classification with severity levels |
-| Summarization | Faithfulness (grounded in source) + coverage (key points included) + conciseness |
+| Summarization | Faithfulness score (is content grounded in the source?), coverage (key points included), conciseness. Always check faithfulness first. |
 | Code generation | Execution-based: does it run + pass test cases? LLM judge for style only |
 
 ---
@@ -229,9 +264,76 @@ Return JSON only:
 |------|---------|-----|
 | Position bias | A always wins in pairwise | Randomize order; run each pair twice (A/B then B/A) |
 | Verbosity bias | Longer responses score higher | Add: "Length does not indicate quality. A concise correct answer beats a verbose wrong one." |
-| Leniency bias | All scores cluster at 4-5 | Add calibration examples: show a score-3 and score-1 example before the actual eval. Define each level. |
+| Leniency bias | All scores cluster at 4-5 | Add 2-3 calibration examples showing a bad output (score 1-2) and a mediocre output (score 3) before the eval. Define each rubric level explicitly with concrete examples of what each score looks like. |
 | Self-preference | Model prefers its own style | Use a different model as judge than the one that generated responses |
 | Anchoring | First criterion influences rest | Score each criterion independently; output per-criterion JSON before overall |
+
+---
+
+## Dataset Design
+
+Your evaluation is only as good as your dataset.
+
+**Minimum 50 examples.** Anything less is noise. 200+ for production-critical prompts.
+
+| Category | Percentage | Purpose |
+|----------|-----------|---------|
+| Typical cases | 60% | Common user inputs, happy path |
+| Edge cases | 20% | Unusual but valid inputs (empty, very long, ambiguous, multilingual) |
+| Adversarial | 10% | Prompt injection attempts, malicious inputs, deliberate confusion |
+| Regression | 10% | Previous production bugs — every bug becomes a test case |
+
+**Rules:**
+- Every example needs EITHER an expected output (for exact/fuzzy match) OR a scoring rubric (for judge evaluation)
+- Version-control datasets alongside prompts — they're coupled
+- Grow monotonically: add every production bug as a regression case, NEVER remove examples
+- Tag examples with categories for sliced analysis: `category: edge_case`, `domain: finance`
+- Deduplicate: semantically similar inputs inflate metrics without adding signal
+
+---
+
+## Continuous Evaluation Pipeline
+
+Don't evaluate once at development time. Evaluate continuously in production.
+
+```
+Live Traffic → Sample (1-10%) → Run Evaluators → Store Scores → Alert on Regression
+                                                       ↓
+                                              Dashboard (daily trends)
+```
+
+**Six metrics to track:**
+
+| Metric | How to Measure | Alert Threshold |
+|--------|---------------|-----------------|
+| **Format compliance** | Automated: JSON valid, length OK, required fields | < 95% → P2 |
+| **Factual accuracy** | LLM judge or automated fact-check against source | < 90% → P1 |
+| **Relevance** | LLM judge: does output address the input? | < 85% → P2 |
+| **Safety** | Automated: no PII, no harmful content | < 99% → P0 |
+| **Latency** | p50, p95, p99 response times | p95 > 5s → P2 |
+| **Cost** | Cost per request, daily total | > 2x baseline → P1 |
+
+---
+
+## Regression Testing Protocol
+
+Every prompt change goes through this protocol. No exceptions.
+
+1. **Baseline eval.** Run full evaluation suite on current production prompt. Record all dimension scores.
+2. **Candidate eval.** Run same suite on proposed prompt change. Record all dimension scores.
+3. **Compare dimensions.** Target dimension must improve >10%. No other dimension may regress >5%.
+4. **A/B test for high-stakes.** Route 10% traffic to candidate. Monitor for 24-48h. Compare live metrics.
+5. **Ship or rollback.** If A/B looks good, promote to 100%. If not, rollback is instant.
+
+**Prompt change log (mandatory):**
+```
+Version: 2.3.1
+Date: 2026-03-04
+Change: Added output format constraint for bullet points
+Baseline: accuracy=92%, format=87%, relevance=94%
+Candidate: accuracy=91%, format=98%, relevance=94%
+Decision: Ship — format improved +11%, accuracy within tolerance (-1%)
+```
 
 ---
 
@@ -239,7 +341,7 @@ Return JSON only:
 
 | Symptom | Root Cause | Fix |
 |---------|------------|-----|
-| Scores cluster at 4-5 (too lenient) | No calibration examples; vague rubric | Add 2 calibration examples (one bad=2, one mediocre=3). Define each score level explicitly. |
+| Scores cluster at 4-5 (too lenient / leniency bias) | No calibration examples; vague rubric | Add 2-3 calibration examples: show a bad output scored 1-2 and a mediocre output scored 3. Define each score level in the rubric with concrete examples. |
 | Inconsistent scores on same input | Ambiguous criteria | Define criteria with concrete examples. Add "justify before scoring" requirement. |
 | Position bias in pairwise | Response A always wins | Randomize order. Run each pair twice with swapped positions. Average results. |
 | Judge gives 10/10 to wrong answers | No reference answer; judge can't verify facts | Add reference answer. Use reference-based scoring template. |

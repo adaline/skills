@@ -82,5 +82,47 @@
     "category": "failure_case",
     "input": "I deploy new prompts to 100% of traffic immediately. Is that a problem?",
     "expected_signals": ["canary", "gradual", "rollback", "risk", "feature flag", "A/B"]
+  },
+  {
+    "id": "core_9",
+    "category": "ab_testing",
+    "input": "What metrics should I track during a prompt A/B test? How do I know when I have enough data?",
+    "expected_signals": ["metrics", "sample size", "significance", "p-value", "quality", "latency", "cost"]
+  },
+  {
+    "id": "core_10",
+    "category": "rollback",
+    "input": "Design a rollback procedure for prompt deployments. What triggers should cause an automatic rollback?",
+    "expected_signals": ["rollback", "trigger", "error_rate", "quality", "version", "automatic", "instant"]
+  },
+  {
+    "id": "core_11",
+    "category": "registry",
+    "input": "I manage 20+ prompts across multiple services. How do I organize them with a prompt registry?",
+    "expected_signals": ["registry", "version", "metadata", "active", "centralized", "config", "store"]
+  },
+  {
+    "id": "core_12",
+    "category": "migration",
+    "input": "I need to migrate my prompts from one model to another. What's the safest approach?",
+    "expected_signals": ["shadow", "eval", "compare", "migration", "canary", "parity", "model"]
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "How do I handle feature flag conflicts when multiple teams are A/B testing different prompts simultaneously?",
+    "expected_signals": ["flag", "conflict", "isolation", "team", "independent", "document", "clean"]
+  },
+  {
+    "id": "core_13",
+    "category": "ci_cd",
+    "input": "How do I set up CI/CD for prompt deployment? I want automated testing before any prompt goes live.",
+    "expected_signals": ["CI/CD", "pipeline", "eval", "automated", "test", "deploy", "approval"]
+  },
+  {
+    "id": "core_14",
+    "category": "ci_cd",
+    "input": "What should a pre-deploy checklist for prompts include?",
+    "expected_signals": ["version", "eval", "rollback", "feature flag", "approval", "metrics", "checklist"]
   }
 ]

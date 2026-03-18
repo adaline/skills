@@ -88,5 +88,59 @@
     "category": "failure_case",
     "input": "I just ask the LLM 'is this good or bad?' for evaluation. What's wrong with this approach?",
     "expected_signals": ["criteria", "rubric", "structured", "JSON", "score", "justification", "vague"]
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I test my prompt on 5 examples and ship it. Is that enough evaluation?",
+    "expected_signals": ["50", "dataset", "minimum", "examples", "noise", "production", "regression"]
+  },
+  {
+    "id": "core_8",
+    "category": "rubric_design",
+    "input": "Design a scoring rubric for evaluating summarization quality. I need clear criteria.",
+    "expected_signals": ["faithfulness", "coverage", "conciseness", "rubric", "score", "criteria", "1-5"]
+  },
+  {
+    "id": "core_9",
+    "category": "pairwise",
+    "input": "My pairwise comparison always picks Response A. How do I fix position bias?",
+    "expected_signals": ["position", "bias", "randomize", "swap", "order", "twice", "pairwise"]
+  },
+  {
+    "id": "core_10",
+    "category": "automated_eval",
+    "input": "What automated evaluators should I use before resorting to an LLM judge?",
+    "expected_signals": ["automated", "exact match", "regex", "JSON", "schema", "length", "deterministic"]
+  },
+  {
+    "id": "core_11",
+    "category": "automated_eval",
+    "input": "How do I automatically check if my LLM's output is valid JSON with the right fields?",
+    "expected_signals": ["JSON", "schema", "validation", "automated", "fields", "format"]
+  },
+  {
+    "id": "core_12",
+    "category": "dataset_design",
+    "input": "How do I build a good evaluation dataset? What categories should I include?",
+    "expected_signals": ["50", "dataset", "typical", "edge", "adversarial", "regression", "composition"]
+  },
+  {
+    "id": "core_13",
+    "category": "dataset_design",
+    "input": "I found a bug in production. How should I incorporate it into my eval suite?",
+    "expected_signals": ["regression", "test case", "dataset", "add", "production", "bug", "grow"]
+  },
+  {
+    "id": "core_14",
+    "category": "continuous_eval",
+    "input": "How do I set up continuous evaluation for my LLM in production?",
+    "expected_signals": ["sample", "production", "traffic", "pipeline", "alert", "regression", "continuous"]
+  },
+  {
+    "id": "core_15",
+    "category": "regression_testing",
+    "input": "I'm changing my prompt. How do I make sure the new version doesn't regress on quality?",
+    "expected_signals": ["baseline", "candidate", "compare", "dimension", "regress", "A/B", "rollback"]
   }
 ]

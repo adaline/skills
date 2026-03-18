@@ -32,9 +32,52 @@ When helping with prompts, ALWAYS:
 
 ---
 
+## Variable Templating
+
+Use double-brace syntax for template variables. Every variable should be self-documenting.
+
+**Rules:**
+- `{{variable_name}}` — descriptive, snake_case
+- Always validate content length before injection — context windows are finite
+- Provide default values for optional variables
+- Document expected format inline: `{{date_range: YYYY-MM-DD to YYYY-MM-DD}}`
+
+**Good:**
+```
+Analyze {{company_name}}'s quarterly earnings for {{fiscal_quarter}}.
+Focus on: {{focus_areas: comma-separated list of metrics}}.
+Compare against {{competitor_names: up to 3 competitor names}}.
+```
+
+**Bad:**
+```
+Analyze {{x}}'s earnings for {{q}}.
+Focus on: {{f}}.
+```
+
+---
+
+## Specificity Hierarchy
+
+Vague prompts produce vague outputs. Use the highest specificity level the task allows.
+
+| Level | Example | Quality |
+|-------|---------|---------|
+| **Vague** | "Summarize this" | Unpredictable length, focus, format |
+| **Directional** | "Summarize this article in bullet points" | Better, but no constraints on count, length, focus |
+| **Specific** | "Summarize in 5 bullets, each under 15 words, focusing on financial impact" | Consistent, evaluatable |
+| **Optimal** | "Summarize in 3 bullets, each under 20 words, starting with a verb, capturing one action item. Omit background." | Maximally constrained, production-ready |
+
+**Rules:**
+- Every prompt should be Level 3 (Specific) or Level 4 (Optimal) for production
+- If you can't specify constraints, you don't understand the task well enough yet
+- Constraints make evaluation possible — "is each bullet under 20 words?" is testable; "is it a good summary?" is not
+
+---
+
 ## Instant Fixes (Apply First — 60 Seconds Each)
 
-### 1. Add Output Format Specification
+### 1. Add Output Format Specification (Force JSON)
 
 BEFORE:
 ```
@@ -43,7 +86,8 @@ Analyze this customer feedback and tell me what's wrong.
 
 AFTER:
 ```
-Analyze this customer feedback. Return JSON:
+Analyze this customer feedback. Return JSON only. No markdown, no prose, no explanation.
+Exact JSON schema:
 {
   "sentiment": "positive" | "negative" | "mixed",
   "issues": ["string, max 15 words each"],
@@ -51,6 +95,8 @@ Analyze this customer feedback. Return JSON:
   "suggested_action": "one sentence"
 }
 ```
+
+To force consistent JSON output: (1) say "Return JSON only" at the start and end, (2) include the exact schema with field types, (3) add "No markdown, no prose, no extra text." Repeat the format instruction twice — once early, once at the end.
 
 ### 2. Replace Vague Instructions with Constraints
 
@@ -170,6 +216,28 @@ What changed: role scoping, explicit output format with JSON schema, numbered ru
 | Matching a style/tone | **Exemplar prompting** | Provide 2+ examples of desired output |
 | Reliable instruction following | **Structured prompt** | XML tags or markdown headers to separate sections |
 | Handling edge cases | **Boundary specification** | Explicitly state behavior for empty/malformed/ambiguous input |
+
+---
+
+## Multi-Turn Conversation Design
+
+Multi-turn prompts require explicit state management. Set the conversation frame in the first message.
+
+**Rules:**
+- First message sets the entire frame — role, constraints, output format, conversation scope and boundaries. Don't defer to later turns.
+- Set conversation boundaries explicitly: "This conversation is about [SCOPE]. If the user asks about unrelated topics, redirect to [SCOPE]."
+- For long conversations (>10 turns), inject a memory summary every 5-8 turns:
+
+```
+[Conversation Summary So Far]
+- User wants X
+- We agreed on Y
+- Outstanding question: Z
+[Continue from here]
+```
+
+- Each assistant turn should reference prior context — prevents drift.
+- If the user goes off-topic, redirect: "That's outside our current scope. Let's get back to [TOPIC]."
 
 ---
 

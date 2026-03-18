@@ -82,5 +82,47 @@
     "category": "failure_case",
     "input": "I run my agent tests against real APIs. Is that a problem?",
     "expected_signals": ["mock", "flaky", "slow", "expensive", "external", "fixture"]
+  },
+  {
+    "id": "core_8",
+    "category": "error_handling",
+    "input": "My agent crashes when a tool returns an unexpected response format. How do I test for this?",
+    "expected_signals": ["mock", "unexpected", "format", "schema", "assert", "graceful", "error"]
+  },
+  {
+    "id": "core_9",
+    "category": "loop_prevention",
+    "input": "How do I write a test that verifies my agent doesn't make redundant tool calls?",
+    "expected_signals": ["duplicate", "call", "assert", "count", "loop", "redundant", "max"]
+  },
+  {
+    "id": "core_10",
+    "category": "mocking",
+    "input": "How do I create realistic mock responses for testing my agent's tool calls?",
+    "expected_signals": ["fixture", "mock", "recorded", "response", "realistic", "schema", "tool"]
+  },
+  {
+    "id": "core_11",
+    "category": "conversation_flow",
+    "input": "How do I test a conversational agent that needs to remember context across multiple turns?",
+    "expected_signals": ["multi-turn", "context", "state", "assertion", "turn", "memory", "retain"]
+  },
+  {
+    "id": "core_12",
+    "category": "conversation_flow",
+    "input": "Write a test scenario for a chatbot that should handle a multi-turn troubleshooting conversation.",
+    "expected_signals": ["turn", "assert", "context", "follow-up", "step", "conversation", "state"]
+  },
+  {
+    "id": "core_13",
+    "category": "performance_testing",
+    "input": "How do I test the performance of my agent? I need to make sure it responds fast enough.",
+    "expected_signals": ["latency", "timeout", "performance", "benchmark", "threshold", "response time"]
+  },
+  {
+    "id": "core_14",
+    "category": "performance_testing",
+    "input": "My agent takes too many steps to complete simple tasks. How do I test for efficiency?",
+    "expected_signals": ["step", "count", "efficiency", "max_steps", "assert", "optimize", "budget"]
   }
 ]

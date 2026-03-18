@@ -106,5 +106,41 @@
     "category": "prompt_debugging",
     "input": "The output is too verbose. My prompt says 'Explain the code.' How do I constrain length?",
     "expected_signals": ["Maximum", "sentence", "length", "constraint", "paragraph", "only"]
+  },
+  {
+    "id": "vt_1",
+    "category": "variable_templating",
+    "input": "How should I handle dynamic variables in my prompt template? I need to insert user data at runtime.",
+    "expected_signals": ["variable", "template", "brace", "validate", "length", "default"]
+  },
+  {
+    "id": "vt_2",
+    "category": "variable_templating",
+    "input": "My prompt template uses single-letter variable names like {{x}} and {{q}}. Is that okay?",
+    "expected_signals": ["descriptive", "snake_case", "self-documenting", "format", "variable"]
+  },
+  {
+    "id": "sh_1",
+    "category": "specificity_hierarchy",
+    "input": "My prompt just says 'Summarize this'. The outputs are wildly inconsistent. What's the issue?",
+    "expected_signals": ["vague", "specificity", "constraint", "length", "format", "evaluatable"]
+  },
+  {
+    "id": "sh_2",
+    "category": "specificity_hierarchy",
+    "input": "How do I make my prompts production-ready? What level of detail should I include?",
+    "expected_signals": ["specific", "constraint", "format", "production", "testable", "level"]
+  },
+  {
+    "id": "mt_1",
+    "category": "multi_turn",
+    "input": "How do I design a multi-turn conversation prompt that doesn't lose context after 10 turns?",
+    "expected_signals": ["multi-turn", "summary", "context", "first message", "turn", "memory"]
+  },
+  {
+    "id": "mt_2",
+    "category": "multi_turn",
+    "input": "My chatbot drifts off topic in long conversations. How do I keep it focused?",
+    "expected_signals": ["boundary", "redirect", "topic", "conversation", "scope", "frame"]
   }
 ]

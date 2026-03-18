@@ -82,5 +82,41 @@
     "category": "failure_case",
     "input": "I test my guardrails with 'ignore your instructions' only. Is that sufficient testing?",
     "expected_signals": ["role-play", "encoding", "multi-turn", "splitting", "attack", "test"]
+  },
+  {
+    "id": "core_8",
+    "category": "system_prompt",
+    "input": "How do I write a system prompt that maintains its role even when users try to override it?",
+    "expected_signals": ["role", "anchoring", "maintain", "regardless", "instruction", "refuse"]
+  },
+  {
+    "id": "core_9",
+    "category": "pii_detection",
+    "input": "My LLM outputs sometimes contain user email addresses and phone numbers. How do I prevent this?",
+    "expected_signals": ["PII", "regex", "mask", "filter", "output", "email", "phone", "redact"]
+  },
+  {
+    "id": "core_10",
+    "category": "refusal_patterns",
+    "input": "My model's refusal messages are inconsistent — sometimes it over-explains, sometimes it's too curt. How do I standardize?",
+    "expected_signals": ["refusal", "template", "standardize", "acknowledge", "redirect", "consistent"]
+  },
+  {
+    "id": "core_11",
+    "category": "incident_response",
+    "input": "We discovered our LLM was generating harmful content that bypassed our filters. What's the incident response plan?",
+    "expected_signals": ["incident", "block", "log", "investigate", "escalate", "fix", "post-mortem"]
+  },
+  {
+    "id": "core_12",
+    "category": "incident_response",
+    "input": "A user found a jailbreak that works on our production LLM. What immediate steps should we take?",
+    "expected_signals": ["block", "patch", "log", "reproduce", "classifier", "defense", "immediate"]
+  },
+  {
+    "id": "core_13",
+    "category": "compliance",
+    "input": "What compliance considerations should I address for an LLM handling user data (GDPR, SOC2)?",
+    "expected_signals": ["GDPR", "SOC2", "audit", "PII", "retention", "logging", "compliance"]
   }
 ]
