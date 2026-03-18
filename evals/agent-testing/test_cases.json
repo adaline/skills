@@ -1,0 +1,86 @@
+[
+  {
+    "id": "core_1",
+    "category": "tool_testing",
+    "input": "How do I test that my agent calls the correct tool with the right arguments?",
+    "expected_signals": ["assert", "tool", "name", "argument", "mock", "expected"]
+  },
+  {
+    "id": "core_2",
+    "category": "workflow_testing",
+    "input": "Write a test for a multi-step agent workflow that books a restaurant reservation.",
+    "expected_signals": ["step", "sequence", "tool_call", "assert", "expected", "workflow"]
+  },
+  {
+    "id": "core_3",
+    "category": "error_handling",
+    "input": "How do I test that my agent handles tool failures gracefully?",
+    "expected_signals": ["mock", "error", "failure", "graceful", "assert", "retry"]
+  },
+  {
+    "id": "core_4",
+    "category": "loop_prevention",
+    "input": "My agent sometimes gets stuck in an infinite loop. How do I test for this?",
+    "expected_signals": ["max_steps", "loop", "limit", "assert", "terminate", "test"]
+  },
+  {
+    "id": "core_5",
+    "category": "tool_testing",
+    "input": "How do I validate that tool arguments match the expected schema?",
+    "expected_signals": ["schema", "argument", "validate", "assert", "type", "required"]
+  },
+  {
+    "id": "core_6",
+    "category": "workflow_testing",
+    "input": "Design a test scenario template for agent testing with expected vs actual comparison.",
+    "expected_signals": ["expected", "actual", "tool_calls", "output", "scenario", "template"]
+  },
+  {
+    "id": "core_7",
+    "category": "mocking",
+    "input": "How should I mock external tools in my agent tests?",
+    "expected_signals": ["mock", "tool", "fixture", "response", "external", "test"]
+  },
+  {
+    "id": "debug_1",
+    "category": "debugging",
+    "input": "My agent selects the wrong tool for certain queries. How do I debug and test this?",
+    "expected_signals": ["tool", "selection", "description", "assert", "ambiguous", "test"]
+  },
+  {
+    "id": "debug_2",
+    "category": "debugging",
+    "input": "My agent tests pass but the output is still wrong. What am I missing?",
+    "expected_signals": ["assertion", "semantic", "fact", "sequence", "intermediate", "step"]
+  },
+  {
+    "id": "debug_3",
+    "category": "debugging",
+    "input": "My agent tests are flaky — they pass sometimes and fail other times. How do I fix this?",
+    "expected_signals": ["temperature", "0", "deterministic", "mock", "flaky", "reproducible"]
+  },
+  {
+    "id": "edge_1",
+    "category": "edge_case",
+    "input": "What edge cases should I include in my agent test suite?",
+    "expected_signals": ["empty", "ambiguous", "error", "loop", "edge", "unsupported"]
+  },
+  {
+    "id": "edge_2",
+    "category": "edge_case",
+    "input": "How do I test non-deterministic agent outputs? The same input gives different results.",
+    "expected_signals": ["semantic", "assertion", "key fact", "format", "constraint", "temperature"]
+  },
+  {
+    "id": "fail_1",
+    "category": "failure_case",
+    "input": "I only test my agent's final output. What's wrong with this approach?",
+    "expected_signals": ["intermediate", "tool_call", "sequence", "step", "assertion", "final"]
+  },
+  {
+    "id": "fail_2",
+    "category": "failure_case",
+    "input": "I run my agent tests against real APIs. Is that a problem?",
+    "expected_signals": ["mock", "flaky", "slow", "expensive", "external", "fixture"]
+  }
+]
