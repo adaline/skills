@@ -1,57 +1,61 @@
 # Adaline Skills
 
-Production-ready agent skills for [skills.sh](https://skills.sh). Install and use in one command.
+Production-ready agent skills for AI developers. Each skill is an opinionated playbook — rules, templates, decision tables, and debugging maps — designed for agents and developers who need structure, not blog posts.
 
 ## Install
 
 ```bash
-npx skills add https://github.com/adaline/skills --skill prompt-engineering
+npx skills add https://github.com/adaline/skills --skill <skill-name>
 ```
-
-## What this gives you
-
-- **Instant fixes** — 5 copy-paste patterns that improve any prompt in under a minute
-- **Decision engine** — IF/THEN rules for output schema, few-shot, chain-of-thought, grounding
-- **Templates** — 6 ready-to-use prompt templates (system, classification, CoT, extraction, code, self-critique)
-- **Anti-patterns** — Hard rules (e.g. never "be helpful and accurate", never >7 unstructured rules)
-- **Debugging playbook** — Symptom → root cause → fix table
-- **Review checklist** — 10-point rubric with scoring
 
 ## Skills
 
-### prompt-engineering
+| Skill | What it does |
+|-------|-------------|
+| **[prompt-engineering](prompt-engineering/)** | Write, review, debug, and refactor LLM prompts. System/user prompts, few-shot, chain-of-thought, structured output, hallucination fixes. |
+| **[llm-evaluation](llm-evaluation/)** | Design LLM-as-judge prompts, scoring rubrics, pairwise comparison, bias reduction, and evaluation pipelines. |
+| **[ai-observability](ai-observability/)** | Set up tracing, spans, structured logging, latency tracking, cost monitoring, and anomaly detection for LLM apps. |
+| **[ai-safety-guardrails](ai-safety-guardrails/)** | Build content moderation, jailbreak prevention, input validation, output filtering, PII detection, and refusal patterns. |
+| **[agent-testing](agent-testing/)** | Test multi-step agent workflows, validate tool calls, check state management, and prevent infinite loops. |
+| **[prompt-deployment](prompt-deployment/)** | Version prompts, manage rollouts, A/B test prompt variants, and implement rollback procedures. |
 
-Write, review, debug, and refactor LLM prompts. Covers system/user prompts, few-shot, chain-of-thought, structured output, hallucination fixes, and instruction-following. Includes references for advanced patterns (multi-turn, tool-use, guardrails) and a full review rubric.
+## What each skill gives you
 
-## Before vs After
+Every skill follows the same structure:
 
-**Before** (vague, no format):
+- **Instant fixes** — 5-7 copy-paste patterns that improve output in under a minute
+- **Decision engine** — IF/THEN rules for choosing the right technique
+- **Templates** — Ready-to-use, copy-paste configurations and prompts
+- **Debugging playbook** — Symptom → root cause → fix mapping
+- **Anti-patterns** — Hard rules on what to never do
+- **Review checklist** — 10-point scoring rubric
+
+## Evaluation
+
+Every skill is tested with an automated evaluation harness (`evals/`). Each eval compares LLM output **with** and **without** the skill injected as a system prompt, using both rule-based signal matching and LLM-as-judge scoring.
+
+```bash
+cd evals/<skill-name>
+export OPENAI_API_KEY=<key>
+python run_all.py
 ```
-You are a helpful assistant. Look at this code and find problems.
+
+## Repository structure
+
 ```
+<skill-name>/
+  SKILL.md                       # The skill itself
+  references/
+    patterns.md                  # Advanced domain patterns
+    review-checklist.md          # Scoring rubric
 
-**After** (scoped role, output schema, rules, edge cases):
+evals/<skill-name>/
+  test_cases.json                # Input + expected signals
+  runner.py                      # Run with/without skill
+  scoring.py                     # Rule-based + LLM-as-judge
+  report.py                      # Print evaluation report
+  run_all.py                     # Orchestrate full eval
 ```
-You are a senior backend engineer reviewing Python code for production readiness.
-
-## Task
-Identify defects that would cause bugs, security vulnerabilities, or performance issues.
-
-## Output Format
-Return a JSON array. Each item: { "line": int, "severity": "critical"|"warning", "category": "...", "issue": "string", "fix": "string" }
-
-## Rules
-1. Only flag production-impact issues — ignore style
-2. If no issues found, return []
-## Edge Cases
-- If not Python: return [{"error": "Expected Python code"}]
-```
-
-Same prompt, 60 seconds of edits — output quality jumps from inconsistent to reliable.
-
-## Why this exists
-
-Most prompt advice is generic. This skill is an internal playbook: rules, templates, decision tables, and a debugging map. Built for agents and developers who need structure, not blog posts.
 
 ## License
 
