@@ -91,8 +91,6 @@ def main():
         out_without = row.get("output_without_skill", "")
         out_with = row.get("output_with_skill", "")
 
-        # Rule-based scoring checks required signals; the judge score is a
-        # secondary quality proxy and should not replace deterministic checks.
         rb_without = rule_based_score(out_without, signals)
         rb_with = rule_based_score(out_with, signals)
 

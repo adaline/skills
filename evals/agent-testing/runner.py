@@ -36,8 +36,6 @@ def main():
     for tc in cases:
         cid = tc["id"]
         inp = tc["input"]
-        # This harness measures only one variable: whether SKILL.md is injected
-        # as system context. Keep the user input identical across both runs.
         print(f"  [{cid}] without skill...", flush=True)
         out_without = run_one(client, inp)
         print(f"  [{cid}] with skill...", flush=True)

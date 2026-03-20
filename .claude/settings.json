@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m compileall evals)",
+      "Bash(python3 evals/*/run_all.py)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add*)",
+      "Bash(git commit*)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(*sudo*)",
+      "Bash(git push --force*)"
+    ]
+  },
+  "env": {
+    "EVAL_MODEL": "gpt-4o-mini"
+  }
+}

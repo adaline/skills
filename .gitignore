@@ -17,3 +17,7 @@ node_modules/
 __pycache__/
 *.pyc
 .env
+
+# Claude Code local
+.claude/settings.local.json
+.claude/worktrees/
