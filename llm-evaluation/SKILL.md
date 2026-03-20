@@ -15,6 +15,28 @@ description: >-
 
 # LLM Evaluation
 
+## Use This Skill When
+
+- You need a ship/no-ship gate for prompts, models, or agent behaviors
+- You are building judge prompts, rubrics, pairwise comparisons, or regression suites
+- You need to turn vague quality concerns into measurable scoring logic
+
+## Do NOT Use This Skill For
+
+- Writing or debugging the prompt itself
+- Runtime tracing, logging, or production telemetry
+- Model hosting, fine-tuning, or deployment plumbing
+
+## Quick Triage
+
+| If the problem is... | Start with... |
+|---|---|
+| Structured output reliability | Deterministic checks: parse, schema, required fields |
+| Subjective response quality | LLM judge with explicit rubric and JSON output |
+| Prompt regression risk | Baseline vs candidate eval on a fixed dataset |
+| Noisy or drifting scores | Calibration examples, temperature 0, repeated judge runs |
+| "Looks good to me" reviews | Binary checklist or weighted rubric |
+
 ## How to Respond (Follow This)
 
 When helping with evals, ALWAYS:

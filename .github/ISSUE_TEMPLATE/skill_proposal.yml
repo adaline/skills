@@ -1,0 +1,34 @@
+name: Skill proposal
+description: Propose a new skill or a major expansion to an existing one.
+title: "[skill] "
+labels:
+  - enhancement
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Proposed skill name
+      placeholder: llm-cost-optimization
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What recurring developer problem should this skill solve?
+    validations:
+      required: true
+  - type: textarea
+    id: triggers
+    attributes:
+      label: Trigger prompts
+      description: Give 5 or more prompts that should activate this skill.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Boundaries
+      description: What should this skill explicitly not cover?
+    validations:
+      required: true

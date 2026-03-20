@@ -32,6 +32,30 @@ When helping with prompts, ALWAYS:
 
 ---
 
+## Use This Skill When
+
+- Writing a new system prompt or task prompt from scratch
+- Refactoring a prompt that is inconsistent, verbose, or hallucination-prone
+- Adding few-shot examples, output schemas, or edge-case handling
+
+## Do NOT Use This Skill For
+
+- Choosing eval strategies or release gates
+- Runtime telemetry, tracing, or dashboards
+- Agent tool orchestration beyond the prompt text itself
+
+## Quick Triage
+
+| Symptom | First Fix |
+|---|---|
+| Output is inconsistent | Add exact output schema and explicit constraints |
+| Model ignores instructions | Move rules earlier and number them |
+| Output is too verbose | Add hard length and structure limits |
+| Model hallucinates facts | Add grounding rule and explicit unknown behavior |
+| Edge cases fail | Add 1-2 boundary examples and empty-state behavior |
+
+---
+
 ## Variable Templating
 
 Use double-brace syntax for template variables. Every variable should be self-documenting.
