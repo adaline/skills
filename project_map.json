@@ -1,0 +1,105 @@
+{
+  "repo": "adaline-skills",
+  "type": "skill-pack-with-eval-harness",
+  "modules": [
+    {
+      "name": "readme",
+      "path": "README.md",
+      "responsibility": "Public install and repo overview",
+      "kind": "entrypoint"
+    },
+    {
+      "name": "prompt-engineering",
+      "path": "prompt-engineering",
+      "responsibility": "Prompt authoring and debugging skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "llm-evaluation",
+      "path": "llm-evaluation",
+      "responsibility": "Evaluation design and scoring skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "ai-observability",
+      "path": "ai-observability",
+      "responsibility": "Tracing, logging, cost, and monitoring skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "ai-safety-guardrails",
+      "path": "ai-safety-guardrails",
+      "responsibility": "Safety, moderation, and guardrail skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "agent-testing",
+      "path": "agent-testing",
+      "responsibility": "Agent testing and workflow validation skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "prompt-deployment",
+      "path": "prompt-deployment",
+      "responsibility": "Prompt versioning and rollout skill package",
+      "kind": "skill"
+    },
+    {
+      "name": "eval-benchmarks",
+      "path": "evals/BENCHMARKS.md",
+      "responsibility": "Cross-skill benchmark summary",
+      "kind": "report"
+    },
+    {
+      "name": "prompt-engineering-eval",
+      "path": "evals/prompt-engineering",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for prompt-engineering",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    },
+    {
+      "name": "llm-evaluation-eval",
+      "path": "evals/llm-evaluation",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for llm-evaluation",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    },
+    {
+      "name": "ai-observability-eval",
+      "path": "evals/ai-observability",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for ai-observability",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    },
+    {
+      "name": "ai-safety-guardrails-eval",
+      "path": "evals/ai-safety-guardrails",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for ai-safety-guardrails",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    },
+    {
+      "name": "agent-testing-eval",
+      "path": "evals/agent-testing",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for agent-testing",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    },
+    {
+      "name": "prompt-deployment-eval",
+      "path": "evals/prompt-deployment",
+      "responsibility": "Baseline vs with-skill evaluation pipeline for prompt-deployment",
+      "kind": "eval",
+      "entrypoints": ["run_all.py", "runner.py", "scoring.py", "report.py"]
+    }
+  ],
+  "critical_paths": [
+    "root skill package -> matching evals/<skill>/test_cases.json -> runner.py -> results.json -> scoring.py -> scores.json -> report.py",
+    "README.md -> public install and discovery surface"
+  ],
+  "shared_patterns": [
+    "per-skill duplicated eval harnesses",
+    "file-backed artifacts instead of a database",
+    "skill-specific LLM judge prompts inside otherwise similar scoring scripts"
+  ]
+}

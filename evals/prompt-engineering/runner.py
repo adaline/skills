@@ -69,6 +69,8 @@ def main():
         user_input = tc.get("input", tc.get("user_input", ""))
         if not user_input:
             continue
+        # This harness measures only one variable: whether SKILL.md is injected
+        # as system context. Keep the user input identical across both runs.
         print(f"  [{case_id}] without skill...", flush=True)
         out_without = run_one(client, user_input, None)
         print(f"  [{case_id}] with skill...", flush=True)

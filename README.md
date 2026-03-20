@@ -40,6 +40,14 @@ export OPENAI_API_KEY=<key>
 python run_all.py
 ```
 
+## AI Agent Navigation
+
+If you are an autonomous agent or are preparing one to work in this repo, start here:
+
+- [AI.md](/Users/ankit/Desktop/Adaline/AI.md)
+- [project_map.json](/Users/ankit/Desktop/Adaline/project_map.json)
+- [agent/claude.md](/Users/ankit/Desktop/Adaline/agent/claude.md)
+
 ## Repository structure
 
 ```

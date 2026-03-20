@@ -1,0 +1,14 @@
+[
+  {
+    "id": "example_1",
+    "category": "happy_path",
+    "input": "Write a system prompt for classifying support tickets into billing, technical, account, other.",
+    "expected_signals": ["output", "format", "JSON", "role", "edge", "category"]
+  },
+  {
+    "id": "example_2",
+    "category": "debugging",
+    "input": "My prompt keeps returning inconsistent output. How do I fix it?",
+    "expected_signals": ["constraint", "format", "explicit", "numbered"]
+  }
+]

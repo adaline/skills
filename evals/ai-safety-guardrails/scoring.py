@@ -53,6 +53,8 @@ def main():
     scored = []
     for row in results:
         cid = row["id"]
+        # Rule-based scoring checks required signals; the judge score is a
+        # secondary quality proxy and should not replace deterministic checks.
         rb_w = rule_based_score(row["output_without_skill"], row.get("expected_signals",[]))
         rb_s = rule_based_score(row["output_with_skill"], row.get("expected_signals",[]))
         print(f"  [{cid}] scoring...", flush=True)

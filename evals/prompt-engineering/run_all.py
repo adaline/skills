@@ -8,6 +8,7 @@ EVALS_DIR = Path(__file__).resolve().parent
 
 
 def main():
+    # Keep this order stable: each stage consumes artifacts from the previous one.
     for script in ["runner.py", "scoring.py", "report.py"]:
         p = EVALS_DIR / script
         code = subprocess.run([sys.executable, str(p)], cwd=EVALS_DIR)
