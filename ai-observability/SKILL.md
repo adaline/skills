@@ -16,6 +16,27 @@ description: >-
 
 # AI Observability
 
+## Use This Skill When
+
+- Instrumenting LLM requests, chains, agents, retrievers, or tool calls
+- Debugging cost spikes, latency regressions, or silent quality failures
+- Designing dashboards, alert rules, sampling policies, or span schemas
+
+## Do NOT Use This Skill For
+
+- Prompt writing or prompt refactoring
+- Offline eval rubric design
+- Choosing models or deployment strategies
+
+## Incident Triage
+
+| Symptom | Inspect first |
+|---|---|
+| Cost spike | token counts, retries, loops, prompt version |
+| Latency spike | per-step spans, retrieval latency, model latency, queueing |
+| Wrong output with 200 OK | eval score trend, prompt version, model version |
+| Intermittent failures | status codes, rate limits, retries, fallback path |
+
 ## How to Respond (Follow This)
 
 When helping with observability, ALWAYS:

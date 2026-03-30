@@ -5,8 +5,32 @@ Production-ready agent skills for AI developers. Each skill is an opinionated pl
 ## Install
 
 ```bash
+npx skills add adaline/skills
+```
+
+Install a single skill:
+
+```bash
 npx skills add https://github.com/adaline/skills --skill <skill-name>
 ```
+
+## Start Here
+
+Use the narrowest skill that matches the work:
+
+- `prompt-engineering`: writing, rewriting, or debugging prompts and prompt templates
+- `llm-evaluation`: building ship gates, eval suites, judge prompts, and regression tests
+- `ai-observability`: instrumenting runtime traces, logs, dashboards, alerts, and incident response
+- `ai-safety-guardrails`: blocking jailbreaks, harmful content, prompt injection, and PII leakage
+- `agent-testing`: validating tool calls, workflow steps, and loop termination in agent systems
+- `prompt-deployment`: versioning, rolling out, comparing, and rolling back prompts in production
+
+## Why this repo is different
+
+- **Opinionated, not generic** — every skill has hard boundaries and anti-patterns
+- **Eval-backed** — every published skill has a matching `evals/<skill>/` harness
+- **Operational** — templates, decision rules, and debugging paths come before theory
+- **Public-repo ready** — validation, contribution rules, support, and security policies are part of the repo
 
 ## Skills
 
@@ -18,6 +42,15 @@ npx skills add https://github.com/adaline/skills --skill <skill-name>
 | **[ai-safety-guardrails](ai-safety-guardrails/)** | Build content moderation, jailbreak prevention, input validation, output filtering, PII detection, and refusal patterns. |
 | **[agent-testing](agent-testing/)** | Test multi-step agent workflows, validate tool calls, check state management, and prevent infinite loops. |
 | **[prompt-deployment](prompt-deployment/)** | Version prompts, manage rollouts, A/B test prompt variants, and implement rollback procedures. |
+
+## Example prompts
+
+- `Help me rewrite this system prompt so the model stops rambling and returns JSON.`
+- `Build a regression eval for my support bot before I ship a prompt change.`
+- `Add tracing and cost telemetry to my LLM pipeline and tell me what to alert on.`
+- `Block prompt injection and PII leakage in this workflow.`
+- `Write tests to ensure my agent chooses the right tool and stops within 5 steps.`
+- `Roll out prompt v2 behind a flag and give me an instant rollback plan.`
 
 ## What each skill gives you
 
@@ -56,6 +89,13 @@ evals/<skill-name>/
   report.py                      # Print evaluation report
   run_all.py                     # Orchestrate full eval
 ```
+
+## Public Repo Standards
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR
+- Use [SUPPORT.md](SUPPORT.md) for support paths
+- Use [SECURITY.md](SECURITY.md) for private vulnerability disclosure
+- Repository structure is checked in CI by `scripts/validate_repo.py`
 
 ## License
 

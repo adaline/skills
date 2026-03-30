@@ -1,0 +1,47 @@
+name: Validate Repo
+
+on:
+  push:
+    branches:
+      - main
+      - feat/**
+    paths:
+      - ".github/**"
+      - "*.md"
+      - "evals/**"
+      - "scripts/**"
+      - "prompt-engineering/**"
+      - "llm-evaluation/**"
+      - "ai-observability/**"
+      - "ai-safety-guardrails/**"
+      - "agent-testing/**"
+      - "prompt-deployment/**"
+  pull_request:
+    paths:
+      - ".github/**"
+      - "*.md"
+      - "evals/**"
+      - "scripts/**"
+      - "prompt-engineering/**"
+      - "llm-evaluation/**"
+      - "ai-observability/**"
+      - "ai-safety-guardrails/**"
+      - "agent-testing/**"
+      - "prompt-deployment/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate repository structure
+        run: python3 scripts/validate_repo.py
+
+      - name: Compile Python helpers
+        run: python3 -m compileall scripts evals
