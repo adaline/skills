@@ -1,0 +1,51 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m compileall evals)",
+      "Bash(python3 evals/*/run_all.py)",
+      "Bash(gh pr *)",
+      "Bash(gh issue *)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git stash *)",
+      "Bash(git fetch *)",
+      "Bash(git branch *)",
+      "Bash(git checkout *)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(*sudo*)",
+      "Bash(git push --force*)"
+    ]
+  },
+  "env": {
+    "EVAL_MODEL": "gpt-4o-mini"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | grep -qE '(\\.env|scores\\.json|results\\.json)' && (echo 'BLOCKED: Protected/generated file' >&2; exit 2) || exit 0"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude needs your input\" with title \"Skills\"' 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}

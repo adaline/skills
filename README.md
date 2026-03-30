@@ -73,6 +73,10 @@ export OPENAI_API_KEY=<key>
 python run_all.py
 ```
 
+## AI Agent Navigation
+
+Agents working in this repo should start with [CLAUDE.md](CLAUDE.md) for project context, then check [rules/](rules/) for invariants.
+
 ## Repository structure
 
 ```
