@@ -1,0 +1,13 @@
+{
+  "name": "skills",
+  "version": "0.1.0",
+  "description": "Skills for Adaline platform integration: logging traces and spans, managing prompts, datasets, evaluators, evaluations, deployments, and AI providers via API and SDKs.",
+  "author": {
+    "name": "Adaline",
+    "url": "https://adaline.ai"
+  },
+  "homepage": "https://adaline.ai/docs",
+  "repository": "https://github.com/adaline/skills",
+  "license": "Apache-2.0",
+  "keywords": ["adaline", "tracing", "observability", "prompts", "evaluation", "datasets", "deployments", "llm", "ai-agents"]
+}
