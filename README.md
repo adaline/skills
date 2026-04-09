@@ -1,8 +1,10 @@
 # Adaline Skills
 
-Production-ready agent skills for AI developers. Each skill is an opinionated playbook — rules, templates, decision tables, and debugging maps — designed for agents and developers who need structure, not blog posts.
+Skills that guide AI coding agents to integrate with the Adaline platform — send traces, manage prompts, run evaluations, fetch deployments, and more. Compatible with Cursor, Claude Code, Codex, Windsurf, and 40+ other agents.
 
 ## Install
+
+### npx (recommended)
 
 ```bash
 npx skills add adaline/skills
@@ -11,96 +13,114 @@ npx skills add adaline/skills
 Install a single skill:
 
 ```bash
-npx skills add https://github.com/adaline/skills --skill <skill-name>
+npx skills add adaline/skills --skill adaline-logs
 ```
 
-## Start Here
+Preview available skills:
 
-Use the narrowest skill that matches the work:
+```bash
+npx skills add adaline/skills --list
+```
 
-- `prompt-engineering`: writing, rewriting, or debugging prompts and prompt templates
-- `llm-evaluation`: building ship gates, eval suites, judge prompts, and regression tests
-- `ai-observability`: instrumenting runtime traces, logs, dashboards, alerts, and incident response
-- `ai-safety-guardrails`: blocking jailbreaks, harmful content, prompt injection, and PII leakage
-- `agent-testing`: validating tool calls, workflow steps, and loop termination in agent systems
-- `prompt-deployment`: versioning, rolling out, comparing, and rolling back prompts in production
+Install for specific agents:
 
-## Why this repo is different
+```bash
+npx skills add adaline/skills -a claude-code -a cursor -y
+```
 
-- **Opinionated, not generic** — every skill has hard boundaries and anti-patterns
-- **Eval-backed** — every published skill has a matching `evals/<skill>/` harness
-- **Operational** — templates, decision rules, and debugging paths come before theory
-- **Public-repo ready** — validation, contribution rules, support, and security policies are part of the repo
+The CLI auto-detects installed agents and symlinks skills into the correct directory (`.claude/skills/`, `.cursor/skills/`, etc.).
 
-## Skills
+### Claude Code plugin
+
+```
+/plugin marketplace add adaline/skills
+/plugin install skills
+```
+
+### Manual
+
+Clone the repo and copy skill folders into your agent's skills directory:
+
+```bash
+git clone https://github.com/adaline/skills.git
+```
+
+Then copy the skills you need:
+- Claude Code: `.claude/skills/`
+- Cursor: `.cursor/skills/`
+- Codex: `.codex/skills/`
+
+### Update
+
+```bash
+npx skills check     # check for updates
+npx skills update    # update all installed skills
+```
+
+## Configuration
+
+When you have your Adaline credentials, set these environment variables:
+
+```bash
+export ADALINE_API_KEY=your-api-key           # from Settings > API Keys in the dashboard
+export ADALINE_PROJECT_ID=your-project-id     # from the project sidebar in the dashboard
+```
+
+No credentials yet? Skills use placeholder values by default — you can start integrating now and replace them with real values once your account is ready. Sign up at https://app.adaline.ai/sign-up
+
+## Available Skills
 
 | Skill | What it does |
 |-------|-------------|
-| **[prompt-engineering](prompt-engineering/)** | Write, review, debug, and refactor LLM prompts. System/user prompts, few-shot, chain-of-thought, structured output, hallucination fixes. |
-| **[llm-evaluation](llm-evaluation/)** | Design LLM-as-judge prompts, scoring rubrics, pairwise comparison, bias reduction, and evaluation pipelines. |
-| **[ai-observability](ai-observability/)** | Set up tracing, spans, structured logging, latency tracking, cost monitoring, and anomaly detection for LLM apps. |
-| **[ai-safety-guardrails](ai-safety-guardrails/)** | Build content moderation, jailbreak prevention, input validation, output filtering, PII detection, and refusal patterns. |
-| **[agent-testing](agent-testing/)** | Test multi-step agent workflows, validate tool calls, check state management, and prevent infinite loops. |
-| **[prompt-deployment](prompt-deployment/)** | Version prompts, manage rollouts, A/B test prompt variants, and implement rollback procedures. |
+| **adaline-integration** | High-level integration guide. Start here — helps you choose the right skills and approach (API, TypeScript SDK, Python SDK) for your setup. |
+| **adaline-logs** | Send traces and spans to Adaline for AI agent observability. Covers REST API, TypeScript SDK, and Python SDK instrumentation. |
+| **adaline-deployments** | Fetch deployed prompts at runtime. Manage environments, webhooks, rollback, and CI/CD integration. |
+| **adaline-prompts** | Create and manage prompts programmatically via the REST API. |
+| **adaline-datasets** | Build and manage evaluation datasets — columns, rows, CSV import, dynamic columns. |
+| **adaline-evaluators** | Create evaluators: LLM-as-a-judge, JavaScript, text-matcher, cost, latency, response-length. |
+| **adaline-evaluations** | Run evaluations at scale, check status, analyze per-row results, cancel runs. |
+| **adaline-providers** | List configured AI providers (OpenAI, Anthropic, Google, etc.) and available models. |
 
-## Example prompts
+## Start Here
 
-- `Help me rewrite this system prompt so the model stops rambling and returns JSON.`
-- `Build a regression eval for my support bot before I ship a prompt change.`
-- `Add tracing and cost telemetry to my LLM pipeline and tell me what to alert on.`
-- `Block prompt injection and PII leakage in this workflow.`
-- `Write tests to ensure my agent chooses the right tool and stops within 5 steps.`
-- `Roll out prompt v2 behind a flag and give me an instant rollback plan.`
+Use **adaline-integration** first — it helps you choose which skills to adopt based on your runtime, codebase, and goals.
 
-## What each skill gives you
+**Recommended order:**
+1. `adaline-logs` — get observability first
+2. `adaline-deployments` — manage prompts in your app
+3. `adaline-datasets` + `adaline-evaluators` + `adaline-evaluations` — quality gates
+4. `adaline-providers` — discover available models
 
-Every skill follows the same structure:
+## Integration Approaches
 
-- **Instant fixes** — 5-7 copy-paste patterns that improve output in under a minute
-- **Decision engine** — IF/THEN rules for choosing the right technique
-- **Templates** — Ready-to-use, copy-paste configurations and prompts
-- **Debugging playbook** — Symptom → root cause → fix mapping
-- **Anti-patterns** — Hard rules on what to never do
-- **Review checklist** — 10-point scoring rubric
-
-## Evaluation
-
-Every skill is tested with an automated evaluation harness (`evals/`). Each eval compares LLM output **with** and **without** the skill injected as a system prompt, using both rule-based signal matching and LLM-as-judge scoring.
-
-```bash
-cd evals/<skill-name>
-export OPENAI_API_KEY=<key>
-python run_all.py
-```
-
-## AI Agent Navigation
-
-Agents working in this repo should start with [CLAUDE.md](CLAUDE.md) for project context, then check [rules/](rules/) for invariants.
+| Approach | Best for | Skills that support it |
+|----------|----------|----------------------|
+| **TypeScript SDK** (`@adaline/client`) | Node.js/TypeScript apps | adaline-logs, adaline-deployments |
+| **Python SDK** (`adaline-client`) | Python apps | adaline-logs, adaline-deployments |
+| **REST API** | Any language, serverless | All skills |
+| **Adaline Proxy** (zero-code) | Quick start, simple apps | adaline-logs (see SKILL.md) |
 
 ## Repository structure
 
 ```
-<skill-name>/
-  SKILL.md                       # The skill itself
-  references/
-    patterns.md                  # Advanced domain patterns
-    review-checklist.md          # Scoring rubric
+skills/
+  adaline-integration/        # Master integration guide
+  adaline-logs/               # Traces and spans
+  adaline-deployments/        # Deployment fetching
+  adaline-prompts/            # Prompt management
+  adaline-datasets/           # Dataset management
+  adaline-evaluators/         # Evaluator creation
+  adaline-evaluations/        # Running evaluations
+  adaline-providers/          # Provider/model discovery
 
-evals/<skill-name>/
-  test_cases.json                # Input + expected signals
-  runner.py                      # Run with/without skill
-  scoring.py                     # Rule-based + LLM-as-judge
-  report.py                      # Print evaluation report
-  run_all.py                     # Orchestrate full eval
+scripts/                      # CI validation
+.claude-plugin/               # Plugin config for distribution
 ```
 
-## Public Repo Standards
+## Links
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR
-- Use [SUPPORT.md](SUPPORT.md) for support paths
-- Use [SECURITY.md](SECURITY.md) for private vulnerability disclosure
-- Repository structure is checked in CI by `scripts/validate_repo.py`
-
-## License
-
-Apache-2.0. See [LICENSE](LICENSE).
+- Adaline Docs: https://adaline.ai/docs
+- Adaline Dashboard: https://app.adaline.ai
+- REST API Reference: https://adaline.ai/docs/reference/api/v2
+- TypeScript SDK: https://adaline.ai/docs/reference/sdk/v2/typescript
+- Python SDK: https://adaline.ai/docs/reference/sdk/v2/python

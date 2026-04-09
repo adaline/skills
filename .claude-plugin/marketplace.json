@@ -1,0 +1,16 @@
+{
+  "name": "adaline",
+  "metadata": {
+    "description": "Skills for Adaline platform: traces, prompts, datasets, evaluators, evaluations, deployments"
+  },
+  "owner": {
+    "name": "Adaline"
+  },
+  "plugins": [
+    {
+      "name": "skills",
+      "source": "./",
+      "description": "Logging traces and spans, managing prompts, datasets, evaluators, evaluations, deployments, and AI providers via the Adaline API and SDKs."
+    }
+  ]
+}
