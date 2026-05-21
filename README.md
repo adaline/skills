@@ -74,7 +74,7 @@ No credentials yet? Skills use placeholder values by default — you can start i
 |-------|-------------|
 | **adaline-integration** | High-level integration guide. Start here — helps you choose the right skills and approach (API, TypeScript SDK, Python SDK) for your setup. |
 | **adaline-logs** | Send traces and spans to Adaline for AI agent observability. Covers REST API, TypeScript SDK, and Python SDK instrumentation. |
-| **adaline-deployments** | Fetch deployed prompts at runtime. Manage environments, webhooks, rollback, and CI/CD integration. |
+| **adaline-deployments** | Fetch deployed prompt snapshots at runtime. Use environment-based latest deployment lookup or pin a concrete deployment ID. |
 | **adaline-prompts** | Create and manage prompts programmatically via the REST API. |
 | **adaline-datasets** | Build and manage evaluation datasets — columns, rows, CSV import, dynamic columns. |
 | **adaline-evaluators** | Create evaluators: LLM-as-a-judge, JavaScript, text-matcher, cost, latency, response-length. |
@@ -87,7 +87,7 @@ Use **adaline-integration** first — it helps you choose which skills to adopt 
 
 **Recommended order:**
 1. `adaline-logs` — get observability first
-2. `adaline-deployments` — manage prompts in your app
+2. `adaline-deployments` — fetch the active prompt snapshot in your app
 3. `adaline-datasets` + `adaline-evaluators` + `adaline-evaluations` — quality gates
 4. `adaline-providers` — discover available models
 
@@ -121,6 +121,6 @@ scripts/                      # CI validation
 
 - Adaline Docs: https://adaline.ai/docs
 - Adaline Dashboard: https://app.adaline.ai
-- REST API Reference: https://adaline.ai/docs/reference/api/v2
+- REST API Reference: https://adaline.ai/docs/reference/api/v2/openapi/get-deployment
 - TypeScript SDK: https://adaline.ai/docs/reference/sdk/v2/typescript
 - Python SDK: https://adaline.ai/docs/reference/sdk/v2/python

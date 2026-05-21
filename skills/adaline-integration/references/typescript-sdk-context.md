@@ -25,7 +25,9 @@ Constructor options:
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | apiKey | string | Yes | Your Adaline API key |
-| baseUrl | string | No | Override the API base URL (default: https://api.adaline.ai/v2) |
+| baseURL | string | No | Override the API base URL (default: https://api.adaline.ai/v2) |
+| logger | object | No | Console-compatible logger with debug/info/warn/error |
+| debug | boolean | No | Use console logging when no logger is supplied |
 
 ### Monitor
 
@@ -41,7 +43,7 @@ Returned by `monitor.logTrace()`. Represents a single end-to-end request flow. U
 
 ### Span
 
-Represents a single operation within a trace (one LLM call, one tool invocation, one retrieval step, etc.). Created via `trace.logSpan()` or `monitor.logSpan()`.
+Represents a single operation within a trace (one LLM call, one tool invocation, one retrieval step, etc.). Created via `trace.logSpan()` or nested with `span.logSpan()`.
 
 ---
 
@@ -93,21 +95,7 @@ const span = trace.logSpan({
 span.end(); // marks span ready for flush
 ```
 
-### monitor.logSpan(options)
-
-Add a span to a trace identified by `traceId` or `traceReferenceId`. Use this when adding spans from a different service or process than the one that created the trace. This method is **synchronous**.
-
-```typescript
-import type { LogSpanContent } from '@adaline/api';
-
-const span = monitor.logSpan({
-  traceReferenceId: requestId,   // or traceId: 'tr_abc123'
-  name: 'retrieval-step',
-  status: 'success',
-  content: { type: 'Retrieval', input: '...', output: '...' } as LogSpanContent,
-});
-span.end();
-```
+For distributed spans from a different process, use the raw REST API `POST /logs/span` or the SDK `adaline.logsApi.createLogSpan(...)` escape hatch with `traceReferenceId`. The `Monitor` object does not expose a top-level span creator.
 
 ### adaline.getLatestDeployment(options)
 

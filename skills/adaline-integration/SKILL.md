@@ -7,15 +7,16 @@ description: "High-level guide for integrating your AI application with Adaline.
 
 ## What is Adaline
 
-Adaline is the single platform to iterate, evaluate, deploy, and monitor AI agents. It solves the AI Development Lifecycle (ADLC) — the end-to-end process of building, testing, shipping, and operating AI-powered applications.
+Adaline is the single platform to instrument, improve, define behaviors for, monitor, prompt, evaluate, and administer AI agents. It solves the AI Development Lifecycle (ADLC) — the end-to-end process of building, testing, shipping, and operating AI-powered applications.
 
 Core pillars:
 
 - **Instrument** — send logs (traces and spans) from your application so every LLM call, tool execution, and retrieval step is captured
 - **Monitor** — analyze quality, latency, cost, and error rates across your AI operations in the Adaline dashboard
-- **Iterate** — build and test prompts in the playground, version them, and collaborate with your team
+- **Prompt** — build and test prompts in the playground, deploy prompt snapshots to environments, and fetch approved snapshots at runtime
 - **Evaluate** — run prompts against datasets at scale using rule-based and LLM-as-judge evaluators to gate quality before shipping
-- **Deploy** — ship prompt versions to environments (dev/staging/prod) and fetch them at runtime so your code always runs the latest approved prompt
+- **Improve** — optimize prompts, generate synthetic datasets, and create auto evaluators from product signals
+- **Behaviors** — discover semantic patterns and behavior maps from production data
 
 ## Configuration
 
@@ -44,19 +45,19 @@ Choose the right skill based on your goal:
 
 ### TypeScript SDK (@adaline/client)
 
-Best for: Node.js and TypeScript applications. Provides a fluent API for creating traces and spans, handles buffering and flushing, and supports distributed tracing out of the box.
+Best for: Node.js and TypeScript applications. Provides typed namespace clients for the public API, helpers for deployed prompts, and buffered trace/span logging.
 
-Install: `npm install @adaline/client`
+Install: `npm install @adaline/client @adaline/api`
 
-Use for: logging (adaline-logs skill), fetching deployments (adaline-deployments skill). For management operations (creating prompts, datasets, evaluators) use the REST API directly.
+Use for: logging, deployment fetching, and typed management operations for datasets, prompts, evaluators, evaluations, providers, models, projects, and logs.
 
 ### Python SDK (adaline-client)
 
-Best for: Python applications. Full feature parity with the TypeScript SDK. Supports both sync and async usage via asyncio.
+Best for: Python applications. The current Python SDK is async-first: API calls and `monitor.flush()` are awaited inside an asyncio event loop.
 
-Install: `pip install adaline-client`
+Install: `pip install adaline-client adaline-api`
 
-Use for: logging (adaline-logs skill), fetching deployments (adaline-deployments skill). For management operations use the REST API directly.
+Use for: logging, deployment fetching, and typed management operations for datasets, prompts, evaluators, evaluations, providers, models, projects, and logs.
 
 ### REST API
 
@@ -78,7 +79,7 @@ Work through these steps to get full value from Adaline:
 
 1. **adaline-logs** — instrument your application to send traces and spans. This gives you immediate observability: latency, cost, errors, and prompt inputs/outputs visible in the dashboard.
 
-2. **adaline-deployments** — move prompt text out of your code and into Adaline. Fetch the active deployed prompt at runtime using `GET /v2/deployments`. This decouples prompt iteration from code deploys.
+2. **adaline-deployments** — move prompt text out of your code and into Adaline. Fetch the active deployed prompt at runtime using `GET /deployments` on the v2 API base URL. This decouples prompt changes from application code releases.
 
 3. **adaline-datasets** — build datasets of representative inputs (and optionally expected outputs) for your use cases. These become the inputs to evaluations.
 
@@ -101,8 +102,8 @@ Work through these steps to get full value from Adaline:
 
 Determine the right approach for your environment:
 
-- TypeScript/JavaScript project: use the TypeScript SDK for logging and deployment fetching; use the REST API for creating prompts, datasets, evaluators, and running evaluations
-- Python project: use the Python SDK for logging and deployment fetching; use the REST API for management operations
+- TypeScript/JavaScript project: use the TypeScript SDK for logging, deployment fetching, and typed namespace clients; use raw REST only when the SDK surface is not convenient
+- Python project: use the async Python SDK for logging, deployment fetching, and typed namespace clients; use raw REST only when needed
 - Other language (Go, Ruby, Java, etc.): use the REST API for all operations
 - Quick prototype or zero-code start: use the Adaline Proxy — change your LLM client's base URL to `gateway.adaline.ai`
 - Serverless functions (Lambda, Cloud Functions): use the REST API directly; call `flush()` or await the POST before the function returns to avoid losing buffered spans
@@ -115,14 +116,14 @@ Every REST request requires a Bearer token in the Authorization header:
 Authorization: Bearer ADALINE_API_KEY
 ```
 
-All request and response bodies are JSON. All timestamps are ISO 8601 strings (e.g., `"2024-01-15T10:00:00.000Z"`).
+All request and response bodies are JSON. Timestamps in the public API are Unix milliseconds unless an endpoint explicitly says otherwise.
 
 ## Error Handling
 
 Retry strategy for REST API calls:
 
-- Retry on: `429 Too Many Requests` and `5xx` server errors
-- Do not retry on: `4xx` client errors (except 429) — these indicate a problem with the request
+- Retry on: `5xx` server errors
+- Do not retry on: `4xx` client errors — these indicate a problem with the request or credentials
 - Exponential backoff: wait 1s before first retry, 2s before second, 4s before third, cap at 10s
 - Maximum retries: 3
 
@@ -134,11 +135,11 @@ Common errors:
 | 403 | Key does not have access to this resource | Verify project membership and key permissions |
 | 404 | Resource not found | Check IDs (projectId, promptId, datasetId, etc.) |
 | 429 | Rate limited | Retry with exponential backoff |
-| 422 | Validation error | Check request body against the skill's API reference |
+| 400 | Validation error | Check request body against the skill's API reference |
 | 500/502/503 | Server error | Retry with exponential backoff |
 
 ## References
 
-See references/api-context.md for all 39 API endpoints grouped by resource with the skill that covers each.
+See references/api-context.md for the current v2 API endpoints grouped by resource with the skill that covers each.
 See references/typescript-sdk-context.md for the TypeScript SDK overview and key methods.
 See references/python-sdk-context.md for the Python SDK overview with async support.

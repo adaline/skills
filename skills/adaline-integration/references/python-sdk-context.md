@@ -25,16 +25,13 @@ Constructor options:
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| api_key | str | Yes | Your Adaline API key |
-| base_url | str | No | Override the API base URL (default: https://api.adaline.ai/v2) |
-
-### Controller
-
-Returned by `adaline.init_controller()`. Top-level manager used to create monitors and share configuration across your application.
+| api_key | str | No | Your Adaline API key; defaults to `ADALINE_API_KEY` |
+| host | str | No | Override the API base URL; defaults to `ADALINE_BASE_URL` or https://api.adaline.ai/v2 |
+| debug | bool | No | Enable DEBUG-level SDK logging |
 
 ### Monitor
 
-Returned by `adaline.init_monitor()` or `controller.init_monitor()`. Handles trace and span creation, buffering, and flushing for a specific project.
+Returned by `adaline.init_monitor()`. Handles trace and span creation, buffering, and flushing for a specific project.
 
 ```python
 monitor = adaline.init_monitor(project_id="your-project-id")
@@ -46,7 +43,7 @@ Returned by `monitor.log_trace()`. Represents a single end-to-end request flow. 
 
 ### Span
 
-Represents a single operation within a trace (one LLM call, one tool invocation, one retrieval step, etc.). Created via `trace.log_span()` or `monitor.log_span()`.
+Represents a single operation within a trace (one LLM call, one tool invocation, one retrieval step, etc.). Created via `trace.log_span()` or nested with `span.log_span()`.
 
 ---
 
@@ -75,7 +72,8 @@ trace = monitor.log_trace(
     attributes={"user_id": "u_123"},
 )
 # ... do work ...
-trace.end(status="success")  # "success" | "failure" | "aborted" | "cancelled" | "pending" | "unknown"
+trace.update({"status": "success"})
+trace.end()
 ```
 
 ### trace.log_span(options)
@@ -83,43 +81,34 @@ trace.end(status="success")  # "success" | "failure" | "aborted" | "cancelled" |
 Add a span to a trace. Returns a `Span` instance.
 
 ```python
+from adaline_api.models.log_span_content import LogSpanContent
+from adaline_api.models.log_span_model_content import LogSpanModelContent
+
 span = trace.log_span(
     name="gpt-4o-call",
-    content={
-        "type": "Model",
-        "input": json.dumps(openai_request),
-        "output": json.dumps(openai_response),
-    },
+    content=LogSpanContent(LogSpanModelContent(
+        type="Model",
+        input=json.dumps(openai_request),
+        output=json.dumps(openai_response),
+    )),
     reference_id="optional-span-id",
-    parent_reference_id="optional-parent-span-id",
     tags=["optional"],
     attributes={"model_name": "gpt-4o"},
 )
-span.end(status="success")  # "success" | "failure" | "aborted" | "cancelled" | "unknown"
+span.update({"status": "success"})
+span.end()
 ```
 
-### monitor.log_span(options)
+For distributed spans from another process, use the raw REST API `POST /logs/span` or the SDK `adaline.logs_api.create_log_span(...)` escape hatch with `trace_reference_id`. The `Monitor` object does not expose a top-level span creator.
 
-Add a span to a trace identified by `trace_id` or `trace_reference_id`. Use this when adding spans from a different service or process than the one that created the trace.
-
-```python
-span = monitor.log_span(
-    trace_reference_id=request_id,   # or trace_id="tr_abc123"
-    name="retrieval-step",
-    content={"type": "Retrieval", "input": "...", "output": "..."},
-)
-span.end(status="success")  # "success" | "failure" | "aborted" | "cancelled" | "unknown"
-```
-
-### monitor.get_deployment(options)
+### adaline.get_latest_deployment(...) / adaline.get_deployment(...)
 
 Fetch a deployed prompt at runtime. Returns the prompt messages, model config, and metadata.
 
 ```python
-deployment = monitor.get_deployment(
+deployment = await adaline.get_latest_deployment(
     prompt_id=os.environ["ADALINE_PROMPT_ID"],
     deployment_environment_id=os.environ["ADALINE_DEPLOYMENT_ENVIRONMENT_ID"],
-    # or: deployment_id="latest"
 )
 ```
 
@@ -130,39 +119,43 @@ See the adaline-deployments skill for the full response shape and how to apply v
 Flush all buffered traces and spans to the Adaline API. Call this before process exit to avoid losing data.
 
 ```python
-monitor.flush()
+await monitor.flush()
 ```
 
 ---
 
 ## Async Support
 
-The Python SDK supports asyncio. Use the async variants of all methods in async contexts:
+The Python SDK is async-first. Client API calls and `monitor.flush()` are awaitable; trace/span creation and `end()` are synchronous local buffer operations:
 
 ```python
 import asyncio
 import json
 import os
 from adaline import Adaline
+from adaline_api.models.log_span_content import LogSpanContent
+from adaline_api.models.log_span_model_content import LogSpanModelContent
 
 async def main():
     adaline = Adaline(api_key=os.environ["ADALINE_API_KEY"])
     monitor = adaline.init_monitor(project_id="your-project-id")
 
-    trace = await monitor.log_trace_async(name="chat-request")
+    trace = monitor.log_trace(name="chat-request")
 
-    span = await trace.log_span_async(
+    span = trace.log_span(
         name="gpt-4o-call",
-        content={
-            "type": "Model",
-            "input": json.dumps(openai_request),
-            "output": json.dumps(openai_response),
-        },
+        content=LogSpanContent(LogSpanModelContent(
+            type="Model",
+            input=json.dumps(openai_request),
+            output=json.dumps(openai_response),
+        )),
     )
-    await span.end_async(status="success")
-    await trace.end_async(status="success")
+    span.update({"status": "success"})
+    span.end()
+    trace.update({"status": "success"})
+    trace.end()
 
-    await monitor.flush_async()
+    await monitor.flush()
 
 asyncio.run(main())
 ```
@@ -193,9 +186,9 @@ Pass the raw provider request and response as JSON strings in `content["input"]`
 Use `reference_id` and `parent_reference_id` to build span trees within a trace:
 
 ```python
-trace.log_span(name="agent-loop", reference_id="loop-1", ...)
-trace.log_span(name="tool-call", parent_reference_id="loop-1", ...)
-trace.log_span(name="llm-response", parent_reference_id="loop-1", ...)
+parent = trace.log_span(name="agent-loop", reference_id="loop-1")
+parent.log_span(name="tool-call")
+parent.log_span(name="llm-response")
 ```
 
 ---

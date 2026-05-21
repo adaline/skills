@@ -1,155 +1,118 @@
 ---
 name: adaline-deployments
-description: "Fetch deployed prompts from Adaline to use in your AI applications. Use when integrating prompt deployments, managing environments, setting up CI/CD for prompts, or implementing rollback procedures."
+description: "Fetch deployed prompt snapshots from Adaline at runtime. Use when integrating prompt deployments, environment-based latest lookups, prompt caching, or pinned deployment IDs."
 ---
 
 # Adaline Deployments
 
 ## Concepts
 
-Adaline Deployments let you ship versioned prompt snapshots to your applications without redeploying code. You manage prompts in the Adaline editor and fetch them at runtime via API or SDK.
+Adaline deployments are immutable prompt snapshots that your application fetches at runtime. The public v2 API currently exposes deployment **read** operations: create and promote deployments in the Adaline Platform UI, then fetch the approved snapshot from code.
 
 Key terms:
-- **Deployment** — a versioned snapshot of a prompt, including messages, model config, variables, and tools
-- **Environment** — an isolation boundary (dev, staging, prod) so different stages fetch different prompt versions
-- **Webhook** — a real-time HTTP notification sent to your server when a new deployment is created
-- **Rollback** — instantly revert a deployment to the previous version from the Adaline dashboard
+- **Deployment** — a prompt snapshot deployed to an environment
+- **Deployment environment** — an isolation boundary such as development, staging, or production
+- **Latest deployment** — the current snapshot for a prompt/environment pair, fetched with `deploymentId=latest`
+- **Pinned deployment** — a concrete deployment ID fetched directly for reproducibility
 
 ## Configuration
 
-Set these environment variables when your Adaline credentials are available:
-- `ADALINE_API_KEY` — your workspace API key (from Settings > API Keys at app.adaline.ai)
-- `promptId` — the ID of the prompt to fetch (found in the Adaline editor URL)
-- `deploymentEnvironmentId` — the environment to fetch from (dev, staging, or prod environment ID)
+Set these environment variables when credentials are available:
+- `ADALINE_API_KEY` — workspace API key from Admin > API Keys
+- `ADALINE_PROMPT_ID` — prompt to fetch
+- `ADALINE_DEPLOYMENT_ENVIRONMENT_ID` — environment for latest lookup
 
-You can start integrating before you have credentials. All code examples use placeholder values — replace them with real values when ready.
+Base URL: `https://api.adaline.ai/v2`
 
 ## How It Works
 
-1. Author and test your prompt in the Adaline editor
-2. Click Deploy and select the target environment
-3. Your application fetches the deployed prompt at startup or request time
-4. Each deployment captures: messages, model config (provider, model, temperature, etc.), variables, and tools
+1. Build and test a prompt in the Prompt area of Adaline.
+2. Deploy the prompt snapshot to an environment in the Platform UI.
+3. Fetch the current snapshot with `GET /deployments?promptId=...&deploymentId=latest&deploymentEnvironmentId=...`.
+4. Cache the returned `Deployment` in your app and refresh it on a timer, restart, or product-specific webhook signal.
 
-This separates prompt iteration from code releases. Changing a prompt in production requires no code deploy.
+Each deployment includes `prompt.config`, `prompt.messages`, `prompt.tools`, and `prompt.variables`. Config values use `providerName`, `providerId`, `model`, and flexible `settings`.
 
 ## Quick Triage
 
 | Symptom | First Fix |
 |---|---|
-| Fetch returns 404 | Verify promptId and deploymentEnvironmentId are correct |
-| Wrong prompt version returned | Check you are using deploymentId=latest with the correct environmentId |
-| Stale prompt served after deploy | Invalidate cache on webhook receipt |
-| Webhook signature invalid | Confirm you are using raw request bytes (not parsed body) for HMAC |
-| Variables not substituted | Confirm all variable names in messages match the keys you pass at inference time |
+| Fetch returns 404 | Verify `promptId`, `deploymentId`, and `deploymentEnvironmentId` |
+| Latest lookup fails | Include `deploymentEnvironmentId` when `deploymentId=latest` or `current` |
+| Wrong model settings | Read `deployment.prompt.config.settings`; temperature/max token fields are not top-level |
+| Variables not substituted | Replace `{{name}}` placeholders in text message content before calling the provider |
+| Python example returns coroutine | Await SDK methods inside an asyncio event loop |
 
 ## Approach 1: REST API
 
 ```bash
-# Fetch latest deployment for an environment
-curl -X GET "https://api.adaline.ai/v2/deployments?promptId=PROMPT_ID&deploymentId=latest&deploymentEnvironmentId=ENV_ID" \
+# Latest deployment for an environment
+curl "https://api.adaline.ai/v2/deployments?promptId=$ADALINE_PROMPT_ID&deploymentId=latest&deploymentEnvironmentId=$ADALINE_DEPLOYMENT_ENVIRONMENT_ID" \
   -H "Authorization: Bearer $ADALINE_API_KEY"
 
-# Fetch a specific deployment by ID
-curl -X GET "https://api.adaline.ai/v2/deployments?promptId=PROMPT_ID&deploymentId=DEPLOYMENT_ID" \
+# Specific deployment by ID
+curl "https://api.adaline.ai/v2/deployments?promptId=$ADALINE_PROMPT_ID&deploymentId=deploy_abc123" \
   -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-
-Response fields: `id`, `prompt.config` (provider, model, settings), `prompt.messages`, `prompt.tools`, `prompt.variables`.
 
 ## Approach 2: TypeScript SDK
 
 ```typescript
 import { Adaline } from '@adaline/client';
 
-const adaline = new Adaline({ apiKey: process.env.ADALINE_API_KEY });
+const adaline = new Adaline(); // reads ADALINE_API_KEY
 
-// Use getLatestDeployment for environment-based lookup (latest in an env)
 const deployment = await adaline.getLatestDeployment({
-  promptId: 'your-prompt-id',
-  deploymentEnvironmentId: 'your-env-id',
+  promptId: process.env.ADALINE_PROMPT_ID!,
+  deploymentEnvironmentId: process.env.ADALINE_DEPLOYMENT_ENVIRONMENT_ID!,
 });
 
-// deployment.prompt.config  -> provider, model, temperature, etc.
-// deployment.prompt.messages -> array of { role, content } objects
-// deployment.prompt.variables -> variable definitions
-// deployment.prompt.tools    -> tool/function definitions
-
-// Use getDeployment to fetch a specific deployment by ID
-// const specific = await adaline.getDeployment({ promptId: '...', deploymentId: 'dep_abc123' });
+const pinned = await adaline.getDeployment({
+  promptId: process.env.ADALINE_PROMPT_ID!,
+  deploymentId: 'deploy_abc123',
+});
 ```
 
-Install: `npm install @adaline/client`
+Install: `npm install @adaline/client @adaline/api`
 
-See references/typescript-sdk.md for full type definitions and a complete inference example.
+See references/typescript-sdk.md for a complete inference example.
 
 ## Approach 3: Python SDK
 
 ```python
-import os
+import asyncio
 from adaline import Adaline
 
-adaline = Adaline(api_key=os.environ["ADALINE_API_KEY"])
+async def main():
+    adaline = Adaline()  # reads ADALINE_API_KEY
 
-deployment = adaline.get_deployment(
-    prompt_id="your-prompt-id",
-    deployment_environment_id="your-env-id",
-)
+    deployment = await adaline.get_latest_deployment(
+        prompt_id="prompt_abc123",
+        deployment_environment_id="environment_abc123",
+    )
 
-# deployment.prompt.config    -> provider, model, temperature, etc.
-# deployment.prompt.messages  -> list of {"role": ..., "content": ...}
-# deployment.prompt.variables -> variable definitions
-# deployment.prompt.tools     -> tool/function definitions
+    pinned = await adaline.get_deployment(
+        prompt_id="prompt_abc123",
+        deployment_id="deploy_abc123",
+    )
+
+asyncio.run(main())
 ```
 
-Install: `pip install adaline-client`
+Install: `pip install adaline-client adaline-api`
 
-See references/python-sdk.md for full type definitions and a complete inference example.
-
-## Webhook Setup
-
-Register a webhook URL in Adaline workspace settings. Adaline sends a POST request signed with HMAC-SHA256 on every `create-deployment` event.
-
-Verify the signature:
-
-```typescript
-import crypto from 'crypto';
-
-function verifyWebhook(rawBody: Buffer, signature: string, secret: string): boolean {
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(rawBody)
-    .digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-}
-```
-
-Use the raw request bytes — not the parsed JSON — when computing the HMAC.
-
-## CI/CD Integration
-
-Trigger a deployment from your pipeline after tests pass:
-
-```bash
-# Example: deploy to staging after CI passes
-curl -X POST "https://api.adaline.ai/v2/deployments" \
-  -H "Authorization: Bearer $ADALINE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"promptId": "PROMPT_ID", "deploymentEnvironmentId": "STAGING_ENV_ID"}'
-```
-
-Promote to production after manual approval by repeating with your production environment ID.
+See references/python-sdk.md for a complete inference example.
 
 ## Best Practices
 
-1. Use separate `deploymentEnvironmentId` values for dev, staging, and prod — never share environment IDs across stages
-2. Cache the deployment config at startup; do not fetch on every request
-3. Implement a webhook handler that invalidates your cache on `create-deployment` events so updates take effect without a restart
-4. Store `promptId` and `deploymentEnvironmentId` in environment variables, not hardcoded in source
-5. Test rollback before you need it — confirm the previous version is correct in staging before relying on it in production
+1. Use latest lookup for normal runtime traffic and pinned deployment IDs for reproducible tests.
+2. Cache deployments in memory; do not fetch on every user request.
+3. Store IDs in environment variables or configuration, not source code.
+4. Substitute variables only in text content. Preserve image, PDF, tool-call, tool-response, and reasoning content as structured objects.
+5. Pass `deployment.prompt.config.settings` through to the provider after adapting provider-specific casing where needed.
 
 ## References
 
-See references/api.md for the full REST API reference and webhook payload format.
-See references/typescript-sdk.md for TypeScript SDK types and inference examples.
-See references/python-sdk.md for Python SDK types and inference examples.
+See references/api.md for the REST contract.
+See references/typescript-sdk.md for TypeScript SDK usage.
+See references/python-sdk.md for Python SDK usage.

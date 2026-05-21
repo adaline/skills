@@ -2,7 +2,7 @@
 
 ## What is Adaline
 
-Adaline is the platform to iterate, evaluate, deploy, and monitor AI agents. It solves the AI Development Lifecycle (ADLC) for product and engineering teams. Core pillars: Instrument (send traces/spans), Monitor (analyze quality/performance/cost), Iterate (build/test prompts), Evaluate (test at scale with datasets and evaluators), Deploy (ship prompts to environments with rollback).
+Adaline is the platform to instrument, improve, define behaviors for, monitor, prompt, evaluate, and administer AI agents. It solves the AI Development Lifecycle (ADLC) for product and engineering teams. Core surfaces: Instrument (send traces/spans), Monitor (analyze quality/performance/cost), Prompt (build/test/deploy prompts), Evaluate (test at scale with datasets and evaluators), Improve (optimization cycles, synthetic datasets, and auto evaluators), Behaviors (semantic search, pattern detection, and behavior maps), and Admin (API keys, provider configuration, billing, workspace settings).
 
 ## What this repo is
 
@@ -14,7 +14,7 @@ This repo contains skills — structured instruction sets that AI coding agents 
 |-------|-------------|----------------------|
 | adaline-integration | Master guide — routes to the right skill based on runtime and goals | Overview of all approaches |
 | adaline-logs | Send traces and spans for observability | REST API, TypeScript SDK, Python SDK |
-| adaline-deployments | Fetch deployed prompts at runtime | REST API, TypeScript SDK, Python SDK |
+| adaline-deployments | Fetch deployed prompt snapshots at runtime | REST API, TypeScript SDK, Python SDK |
 | adaline-prompts | Create and manage prompts programmatically | REST API |
 | adaline-datasets | Build and manage evaluation datasets | REST API |
 | adaline-evaluators | Create evaluators (LLM-judge, JS, text-matcher, cost, latency, length) | REST API |

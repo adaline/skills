@@ -1,21 +1,20 @@
 ---
 name: adaline-evaluations
-description: "Run and manage evaluations in Adaline to test prompt quality at scale. Use when running batch evaluations, checking evaluation status, analyzing results, or setting up continuous evaluation pipelines."
+description: "Run and manage evaluations in Adaline to test prompt quality at scale. Use when creating evaluation runs, polling status, analyzing results, or cancelling runs."
 ---
 
 # Adaline Evaluations
 
 ## Concepts
 
-Evaluations execute prompts against datasets and score responses using evaluators. They run in the cloud asynchronously — you trigger a run and poll for results.
+Evaluations run a prompt against a dataset and score each row with one evaluator. They are asynchronous: create a run, poll its status, then read paginated results.
 
 Key terms:
-- **Evaluation** — a batch job that runs a prompt against every row in a dataset, scores each response, and aggregates metrics
-- **Evaluator** — a scoring function (LLM judge, regex, exact match) attached to a prompt that produces a grade (pass/fail/unknown) and numeric score
-- **Dataset** — a collection of rows; each row supplies input variables for the prompt
-- **Grade** — categorical result per row: `pass`, `fail`, or `unknown`
-- **Score** — numeric result per row (0.0–1.0 range, evaluator-defined)
-- **Metrics** — aggregated counts and totals across all rows in a run
+- **Evaluation** — one run, identified by `runId`
+- **Evaluator** — the scoring configuration, identified by `evaluatorId`
+- **Dataset** — rows that provide prompt inputs and optional expected values
+- **Grade** — `pass`, `fail`, or `unknown`
+- **Metrics** — aggregate pass/fail/unknown counts, cost, latency, and token count
 
 ## Status Lifecycle
 
@@ -25,108 +24,111 @@ queued -> running -> completed
                   -> cancelling -> cancelled
 ```
 
-- `queued` — evaluation accepted, waiting for a worker slot (up to 5 concurrent evaluations)
-- `running` — actively processing rows; check `progress` for completion percentage
-- `completed` — all rows processed; metrics and results are available
-- `failed` — the evaluation could not complete; check error details
-- `cancelling` — cancel requested; rows already in-flight may still complete
-- `cancelled` — evaluation stopped before finishing
-
 ## Configuration
 
-Set these environment variables when your Adaline credentials are available:
-- `ADALINE_API_KEY` — your workspace API key (from Settings > API Keys at app.adaline.ai)
-- `promptId` — the prompt to evaluate (from the Adaline dashboard or prompts API)
-- `datasetId` — the dataset to run against (from the datasets API)
-- `evaluatorId` — optional; if omitted, all active evaluators attached to the prompt run
+Set these environment variables when credentials are available:
+- `ADALINE_API_KEY` — workspace API key from Admin > API Keys
+- `ADALINE_PROMPT_ID` — prompt to evaluate
+- `ADALINE_EVALUATOR_ID` — evaluator to run
+- `ADALINE_DATASET_ID` — optional dataset override
 
-You can start integrating before you have credentials. All code examples use placeholder values — replace them with real values when ready.
+Base URL: `https://api.adaline.ai/v2`
 
 ## Quick Triage
 
 | Symptom | First Fix |
 |---|---|
-| Evaluation stuck in `queued` | Check concurrent limit (max 5); wait for another run to complete or cancel it |
-| High `unknownRuns` count | Check evaluator configuration; `unknown` means the evaluator could not produce a grade |
-| Evaluation `failed` immediately | Verify `promptId`, `datasetId`, and that the dataset has rows |
-| Results show unexpected `fail` grades | Filter results by `grade=fail` and inspect `reason` field for each row |
-| Cost higher than expected | Check `totalCost` in metrics; compare `totalTokenCount` against prompt length |
+| Create body rejected | Use singular `evaluatorId`, not the old plural evaluator field |
+| Follow-up GET returns 404 | Use response `runId` as the `{evaluationId}` path parameter |
+| Results missing row data | Add `expand=row` on the results endpoint |
+| Pagination skips results | Use `pagination.nextCursor`, not page numbers |
+| Python example returns coroutine | Await SDK methods inside an asyncio event loop |
 
 ## Running an Evaluation
 
-### Step 1 — Trigger
+### Step 1 — Create run
 
-```
-POST /prompts/{promptId}/evaluations
+```bash
+curl -X POST "https://api.adaline.ai/v2/prompts/$ADALINE_PROMPT_ID/evaluations" \
+  -H "Authorization: Bearer $ADALINE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "evaluatorId": "evaluator_abc123",
+    "datasetId": "dataset_abc123"
+  }'
 ```
 
-Pass `datasetId` in the request body. Optionally pass `evaluatorIds` to run specific evaluators only. The response returns status `queued` immediately.
+The response returns `runId`. Use that value as `evaluationId` in status/results/cancel calls.
 
 ### Step 2 — Poll status
 
+```bash
+curl "https://api.adaline.ai/v2/prompts/$ADALINE_PROMPT_ID/evaluations/$RUN_ID" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-GET /prompts/{promptId}/evaluations/{id}
-```
-
-Check `status` and `progress.percent`. Repeat until status is `completed` or terminal.
 
 ### Step 3 — Fetch results
 
+```bash
+curl "https://api.adaline.ai/v2/prompts/$ADALINE_PROMPT_ID/evaluations/$RUN_ID/results?grade=fail&expand=row&limit=50" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-GET /prompts/{promptId}/evaluations/{id}/results
-```
-
-Each result row contains `grade`, `score`, `reason`, `cost`, `latency`, and `tokenCount`. Filter by `grade=fail` to focus debugging on failures.
 
 ### Step 4 — Cancel if needed
 
+```bash
+curl -X POST "https://api.adaline.ai/v2/prompts/$ADALINE_PROMPT_ID/evaluations/$RUN_ID/cancel" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-POST /prompts/{promptId}/evaluations/{id}/cancel
+
+## SDK Usage
+
+```typescript
+const run = await adaline.prompts.evaluations.create({
+  promptId,
+  evaluation: { evaluatorId, datasetId },
+});
+
+const status = await adaline.prompts.evaluations.get({
+  promptId,
+  evaluationId: run.runId,
+});
+
+const results = await adaline.prompts.evaluations.results.list({
+  promptId,
+  evaluationId: run.runId,
+  grade: 'fail',
+  expand: 'row',
+});
 ```
 
-Use when a run is no longer needed or blocking a new one.
+```python
+run = await adaline.prompts.evaluations.create(
+    prompt_id=prompt_id,
+    evaluation=CreateEvaluationRequest(evaluator_id=evaluator_id, dataset_id=dataset_id),
+)
 
-## Metrics Reference
+status = await adaline.prompts.evaluations.get(
+    prompt_id=prompt_id,
+    evaluation_id=run.run_id,
+)
 
-Metrics are available on the evaluation object once status is `completed`:
-
-| Field | Description |
-|---|---|
-| `passRuns` | Number of rows graded `pass` |
-| `failRuns` | Number of rows graded `fail` |
-| `unknownRuns` | Number of rows where grade could not be determined |
-| `totalCost` | Summed cost across all rows (dollars) |
-| `totalLatency` | Summed latency across all rows (milliseconds) |
-| `totalTokenCount` | Summed token count across all rows |
-
-## Progress Reference
-
-Progress is available on the evaluation object while status is `running`:
-
-| Field | Description |
-|---|---|
-| `totalRows` | Total rows in the dataset |
-| `completedRows` | Rows that finished (pass or fail grade) |
-| `failedRows` | Rows that errored during processing |
-| `percent` | Integer 0–100 |
-
-## Three Evaluation Modes
-
-Adaline supports three prompt execution modes in evaluations:
-
-- **Single prompt** — one prompt per dataset row; standard mode
-- **Chained prompts** — output of prompt A feeds into prompt B; model multi-step pipelines
-- **Multi-turn chat** — dataset rows contain conversation history; evaluates chat quality
+results = await adaline.prompts.evaluations.results.list(
+    prompt_id=prompt_id,
+    evaluation_id=run.run_id,
+    grade="fail",
+    expand="row",
+)
+```
 
 ## Best Practices
 
-1. Run evaluations before deploying a prompt change — treat passing evals as a ship gate
-2. Compare multiple runs to detect regressions: same dataset, different prompt versions
-3. Filter failing results by `grade=fail` and read `reason` to diagnose prompt issues
-4. Use continuous evaluations (scheduled or CI-triggered) for production monitoring
-5. Keep concurrent runs under the 5-run limit by cancelling stale evaluations
-6. Tag evaluation runs with metadata (version, author) for traceability
+1. Use one evaluator per run; create multiple runs when you need multiple evaluators.
+2. Persist `runId` in CI or job metadata so later steps can poll and fetch results.
+3. Poll status with backoff; do not tight-loop.
+4. Gate deploy/promotion on terminal status and acceptable metrics.
+5. Inspect failing rows with `grade=fail&expand=row`.
 
 ## References
 
-See references/api.md for the full REST API reference with request/response schemas and curl examples.
+See references/api.md for request/response schemas and curl examples.

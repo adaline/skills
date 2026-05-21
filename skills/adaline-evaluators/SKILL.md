@@ -1,194 +1,134 @@
 ---
 name: adaline-evaluators
-description: "Create and manage evaluators in Adaline to score prompt outputs. Use when setting up LLM-as-a-judge, JavaScript, text-matcher, cost, latency, or response-length evaluators for quality assessment."
+description: "Create and manage evaluators in Adaline to score prompt outputs. Use when setting up LLM-as-a-judge, JavaScript, text-matcher, cost, latency, or response-length evaluators."
 ---
 
 # Adaline Evaluators
 
 ## Concepts
 
-Evaluators define scoring criteria for prompt outputs. Each evaluator run produces a grade (pass/fail), a numeric score, and a reason. Multiple evaluators can be stacked on the same prompt to assess different quality dimensions simultaneously.
+Evaluators define how Adaline scores prompt outputs. Each evaluator is attached to a prompt and dataset. Evaluation runs use an evaluator to produce per-row grades, scores, reasons, and aggregate metrics.
 
 Key terms:
-- **Evaluator** — a configured scoring rule attached to a prompt and dataset
-- **Grade** — binary outcome: `pass` or `fail`
-- **Score** — numeric value produced by the evaluator (interpretation depends on type)
-- **Reason** — explanation of why the output received that grade and score
-- **Group** — category of evaluator: `ai-powered`, `code`, or `performance`
+- **Evaluator** — configured scoring rule attached to a prompt
+- **Dataset** — rows used by the evaluator when creating evaluation runs
+- **Config** — discriminated object by `type`
+- **Status** — `active` or `archived`
 
 ## Configuration
 
-Set these environment variables when your Adaline credentials are available:
-- `ADALINE_API_KEY` — your workspace API key (from Settings > API Keys at app.adaline.ai)
-- `promptId` — the prompt to attach evaluators to (from the Adaline editor URL)
-- `datasetId` — the dataset to link evaluators to (from the Adaline dashboard)
-- Base URL: `https://api.adaline.ai/v2`
+Set these environment variables when credentials are available:
+- `ADALINE_API_KEY` — workspace API key from Admin > API Keys
+- `ADALINE_PROJECT_ID` — project ID
+- `ADALINE_PROMPT_ID` — prompt to attach evaluators to
+- `ADALINE_DATASET_ID` — dataset for evaluator runs
 
-You can start integrating before you have credentials. All code examples use placeholder values — replace them with real values when ready.
+Base URL: `https://api.adaline.ai/v2`
 
 ## Evaluator Types
 
-### LLM-as-a-Judge (group: ai-powered)
-
-Uses a model to score outputs against a custom rubric. Most versatile option — use for qualitative assessment, tone, helpfulness, accuracy, or any criterion expressible in natural language.
-
-Config:
+### LLM-as-a-Judge
 
 ```json
 {
   "type": "llm-as-a-judge",
-  "group": "ai-powered",
-  "value": "Does the response answer the user's question completely and without hallucination? Score pass if all claims are grounded in the context provided."
+  "value": "Pass only if the response answers the question and all factual claims are grounded in the reference answer."
 }
 ```
 
-The `value` field is the rubric string. Write it as a clear instruction to the judge model. Include what constitutes pass vs. fail.
-
-### JavaScript (group: code)
-
-Runs a custom JavaScript function body against the output. Return `'pass'` or `'fail'` as a string. Use for structural checks, format validation, or logic that text matching cannot express.
-
-Config:
+### JavaScript
 
 ```json
 {
   "type": "javascript",
-  "group": "code",
-  "value": "const parsed = JSON.parse(output); return parsed.hasOwnProperty('answer') ? 'pass' : 'fail';"
+  "value": "const parsed = JSON.parse(output); return parsed.answer ? 'pass' : 'fail';"
 }
 ```
 
-The function body receives `output` (string), `input` (string), and `expectedOutput` (string) as variables.
-
-### Text Matcher (group: code)
-
-Checks the output string against a pattern using a built-in operator. Use for exact or partial string validation without custom code.
-
-Operators: `regex`, `equals`, `starts-with`, `ends-with`, `contains-all`, `contains-any`, `not-contains-any`
-
-Config:
+### Text Matcher
 
 ```json
 {
   "type": "text-matcher",
-  "group": "code",
   "value": {
     "operator": "contains-all",
-    "patterns": ["summary", "conclusion"]
+    "value": ["Summary", "Recommendation"]
   }
 }
 ```
 
-For `regex`, `equals`, `starts-with`, `ends-with`: use a single `"pattern"` string field.
-For `contains-all`, `contains-any`, `not-contains-any`: use a `"patterns"` array.
+Operators: `regex`, `equals`, `starts-with`, `ends-with`, `contains-all`, `contains-any`, `not-contains-any`.
 
-### Cost (group: performance)
+### Cost, Latency, Response Length
 
-Passes when the token cost of the prompt run meets a threshold. Use to enforce spending SLAs on prompt runs.
-
-Config:
-
-```json
-{
-  "type": "cost",
-  "group": "performance",
-  "value": {
-    "threshold": {
-      "value": 0.01,
-      "unit": "USD",
-      "operator": "less"
-    }
-  }
-}
-```
-
-Operators: `less`, `greater`, `equals`
-Unit: `USD`
-
-### Latency (group: performance)
-
-Passes when the response time of the prompt run meets a threshold. Use to enforce latency budgets.
-
-Config:
+These evaluator types use a comparison rule directly as `value`:
 
 ```json
 {
   "type": "latency",
-  "group": "performance",
   "value": {
-    "threshold": {
-      "value": 2000,
-      "unit": "ms",
-      "operator": "less"
-    }
+    "value": 2000,
+    "unit": "ms",
+    "operator": "less"
   }
 }
 ```
 
-Operators: `less`, `greater`, `equals`
-Unit: `ms`
-
-### Response Length (group: performance)
-
-Passes when the length of the model response meets a threshold. Use to enforce brevity or minimum coverage requirements.
-
-Config:
-
-```json
-{
-  "type": "response-length",
-  "group": "performance",
-  "value": {
-    "threshold": {
-      "value": 200,
-      "unit": "words",
-      "operator": "less"
-    }
-  }
-}
-```
-
-Operators: `less`, `greater`, `equals`
-Units: `words`, `tokens`, `characters`
+Operators: `less`, `greater`, `equals`.
 
 ## Quick Triage
 
 | Symptom | Fix |
 |---|---|
-| Need to assess tone, accuracy, or helpfulness | Use LLM-as-a-judge with an explicit rubric |
-| Need to validate JSON structure or field presence | Use JavaScript evaluator |
-| Need to check if output contains required phrases | Use Text Matcher with `contains-all` |
-| Need to ensure responses stay under a cost budget | Use Cost evaluator with `less` operator |
-| Need to catch slow prompt runs | Use Latency evaluator with `less` operator |
-| Need to prevent overly long or too-short responses | Use Response Length evaluator |
+| API rejects `group` | Remove it; current config is discriminated by `type` only |
+| Text matcher rejected | Use `value.operator` and `value.value`, not `pattern` / `patterns` |
+| Cost/latency rejected | Use comparison rule directly as `config.value`, not nested under `threshold` |
+| List response lacks config | List returns lightweight summaries; call GET evaluator for full config |
+| Evaluation needs multiple evaluators | Create one evaluation run per `evaluatorId` |
 
 ## Creating an Evaluator
 
 ```bash
-curl -X POST https://api.adaline.ai/v2/prompts/{promptId}/evaluators \
+curl -X POST "https://api.adaline.ai/v2/prompts/$ADALINE_PROMPT_ID/evaluators" \
   -H "Authorization: Bearer $ADALINE_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "projectId": "your-project-id",
-    "title": "Factual accuracy judge",
-    "datasetId": "your-dataset-id",
+    "projectId": "project_abc123",
+    "title": "Factual accuracy",
+    "datasetId": "dataset_abc123",
     "config": {
       "type": "llm-as-a-judge",
-      "group": "ai-powered",
-      "value": "Does the response answer the question accurately without hallucination?"
+      "value": "Pass only if the answer is accurate and cites the provided context."
     }
   }'
 ```
 
+## SDK Usage
+
+```typescript
+await adaline.prompts.evaluators.list({ promptId, limit: 20 });
+await adaline.prompts.evaluators.create({ promptId, evaluator });
+await adaline.prompts.evaluators.get({ promptId, evaluatorId });
+await adaline.prompts.evaluators.update({ promptId, evaluatorId, evaluator: { title: 'Updated' } });
+await adaline.prompts.evaluators.delete({ promptId, evaluatorId });
+```
+
+```python
+await adaline.prompts.evaluators.list(prompt_id=prompt_id, limit=20)
+await adaline.prompts.evaluators.create(prompt_id=prompt_id, evaluator=evaluator)
+await adaline.prompts.evaluators.get(prompt_id=prompt_id, evaluator_id=evaluator_id)
+await adaline.prompts.evaluators.update(prompt_id=prompt_id, evaluator_id=evaluator_id, evaluator=patch)
+await adaline.prompts.evaluators.delete(prompt_id=prompt_id, evaluator_id=evaluator_id)
+```
+
 ## Best Practices
 
-1. Use LLM-as-a-judge for qualitative criteria (accuracy, tone, helpfulness) — write rubrics as explicit pass/fail instructions
-2. Use JavaScript or Text Matcher for structural and format validation — they are deterministic and cheaper than LLM calls
-3. Use performance evaluators (cost, latency, response-length) to enforce SLAs without additional model calls
-4. Stack multiple evaluators on the same prompt to cover both quality and performance dimensions
-5. Write LLM-as-a-judge rubrics with clear pass/fail definitions — avoid vague criteria like "good quality"
-6. Link every evaluator to a dataset so runs have consistent inputs for comparison over time
+1. Use LLM-as-a-judge for qualitative criteria and write explicit pass/fail rubrics.
+2. Use JavaScript/Text Matcher for deterministic structural checks.
+3. Use cost/latency/response-length evaluators for performance budgets.
+4. Keep evaluator titles descriptive because list responses are lightweight.
+5. Attach evaluators to stable datasets so runs are comparable over time.
 
 ## References
 
-See references/api.md for the full REST API reference with all endpoints, request schemas, and curl examples.
+See references/api.md for the full REST contract with all config shapes.

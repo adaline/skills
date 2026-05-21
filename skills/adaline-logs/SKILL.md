@@ -1,216 +1,178 @@
 ---
 name: adaline-logs
-description: "Send traces and spans to Adaline for complete AI agent observability. Use when instrumenting LLM calls, tool executions, retrieval steps, or any operation in your AI application for monitoring."
+description: "Send traces and spans to Adaline for AI agent observability. Use when instrumenting LLM calls, tools, retrieval, embeddings, guardrails, or custom operations."
 ---
 
 # Adaline Logs
 
 ## Concepts
 
-Adaline Logs provides structured observability for AI applications. Instrument any LLM call, tool execution, retrieval step, or custom operation and view it in the Adaline dashboard.
+Adaline Logs captures AI application execution as traces and spans.
 
 Key terms:
-- **Trace** — an end-to-end request flow (e.g., one user turn in a chatbot, one agent run). Contains one or more spans.
-- **Span** — a single operation within a trace (e.g., one LLM call, one tool invocation, one retrieval step). Spans can be nested using parentReferenceId.
-- **Session** — a group of related traces (e.g., a multi-turn conversation or a batch job). Attach a sessionId to each trace.
-- **referenceId** — a caller-supplied string ID for a trace or span, used for distributed tracing and deduplication.
-- **Content type** — the semantic category of a span. One of: Model, ModelStream, Tool, Retrieval, Embeddings, Function, Guardrail, Other.
-
-### Content Types
-
-| Type | Use for |
-|---|---|
-| Model | Standard LLM chat/completion calls |
-| ModelStream | Streaming LLM calls |
-| Tool | Tool/function calls made by the model |
-| Retrieval | Vector search, document lookup |
-| Embeddings | Embedding generation |
-| Function | Custom application logic |
-| Guardrail | Content moderation, safety checks |
-| Other | Anything else |
+- **Trace** — one end-to-end user request, agent run, job, or conversation turn
+- **Span** — one operation inside a trace, such as an LLM call or retrieval step
+- **referenceId** — caller-supplied ID for stitching traces/spans across services
+- **sessionId** — groups related traces, such as a chat thread
+- **Content type** — semantic span payload: `Model`, `ModelStream`, `Tool`, `Retrieval`, `Embeddings`, `Function`, `Guardrail`, or `Other`
 
 ## Configuration
 
-Set these environment variables when your Adaline credentials are available:
-- `ADALINE_API_KEY` — your workspace API key (from Settings > API Keys at app.adaline.ai)
-- `projectId` — your project ID (from the dashboard sidebar)
-- Base URL: `https://api.adaline.ai/v2`
+Set these environment variables when credentials are available:
+- `ADALINE_API_KEY` — workspace API key from Admin > API Keys
+- `ADALINE_PROJECT_ID` — project ID
 
-You can start integrating before you have credentials. All code examples use placeholder values — replace them with real values when ready.
+Base URL: `https://api.adaline.ai/v2`
 
 ## Quick Start
 
-Choose one approach based on your language and preference.
+### TypeScript SDK
 
-### Approach 1: REST API (any language)
+```typescript
+import { Adaline } from '@adaline/client';
+import type { LogSpanContent } from '@adaline/api';
 
-Create a trace with one span in a single call:
+const adaline = new Adaline();
+const monitor = adaline.initMonitor({ projectId: process.env.ADALINE_PROJECT_ID! });
+
+const trace = monitor.logTrace({ name: 'chat-request', sessionId: 'user_42' });
+
+const span = trace.logSpan({
+  name: 'llm-call',
+  status: 'unknown',
+});
+
+// Run provider call here.
+
+span.update({
+  status: 'success',
+  content: {
+    type: 'Model',
+    provider: 'openai',
+    model: 'gpt-4o',
+    input: JSON.stringify(openaiRequest),
+    output: JSON.stringify(openaiResponse),
+  } as LogSpanContent,
+});
+span.end();
+
+trace.update({ status: 'success' });
+trace.end();
+
+await monitor.flush();
+monitor.stop();
+```
+
+### Python SDK
+
+```python
+import json
+from adaline import Adaline
+from adaline_api.models.log_span_content import LogSpanContent
+from adaline_api.models.log_span_model_content import LogSpanModelContent
+
+adaline = Adaline()
+monitor = adaline.init_monitor(project_id="project_abc123")
+
+trace = monitor.log_trace(name="chat-request", session_id="user_42")
+span = trace.log_span(name="llm-call", status="unknown")
+
+# Run provider call here.
+
+span.update({
+    "status": "success",
+    "content": LogSpanContent(LogSpanModelContent(
+        type="Model",
+        provider="openai",
+        model="gpt-4o",
+        input=json.dumps(openai_request),
+        output=json.dumps(openai_response),
+    )),
+})
+span.end()
+
+trace.update({"status": "success"})
+trace.end()
+
+await monitor.flush()
+monitor.stop()
+```
+
+### REST API
 
 ```bash
-curl -X POST https://api.adaline.ai/v2/logs/trace \
+curl -X POST "https://api.adaline.ai/v2/logs/trace" \
   -H "Authorization: Bearer $ADALINE_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "projectId": "your-project-id",
+    "projectId": "project_abc123",
     "trace": {
       "name": "chat-request",
       "status": "success",
-      "startedAt": "2024-01-15T10:00:00.000Z",
-      "endedAt": "2024-01-15T10:00:01.500Z"
+      "referenceId": "request-123",
+      "startedAt": 1713657600000,
+      "endedAt": 1713657602500
     },
     "spans": [
       {
-        "name": "gpt-4o-call",
+        "name": "llm-call",
         "status": "success",
-        "startedAt": "2024-01-15T10:00:00.100Z",
-        "endedAt": "2024-01-15T10:00:01.400Z",
+        "referenceId": "span-123",
+        "startedAt": 1713657600100,
+        "endedAt": 1713657602400,
         "content": {
           "type": "Model",
-          "input": "{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}",
-          "output": "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"Hi there!\"}}]}"
+          "provider": "openai",
+          "model": "gpt-4o",
+          "input": "{\"messages\":[]}",
+          "output": "{\"choices\":[]}"
         }
       }
     ]
   }'
 ```
 
-Response: `{ "traceId": "tr_abc123", "spanIds": ["sp_def456"] }`
-
-### Approach 2: TypeScript SDK (@adaline/client)
-
-```typescript
-import { Adaline } from '@adaline/client';
-import type { LogSpanContent } from '@adaline/api';
-
-const adaline = new Adaline({ apiKey: process.env.ADALINE_API_KEY });
-const monitor = adaline.initMonitor({ projectId: 'your-project-id' });
-
-// logTrace is synchronous — no await
-const trace = monitor.logTrace({
-  name: 'chat-request',
-  status: 'unknown',
-});
-
-// ... run your LLM call ...
-
-// logSpan is synchronous — no await
-trace.logSpan({
-  name: 'gpt-4o-call',
-  status: 'success',
-  content: {
-    type: 'Model',
-    input: JSON.stringify(openaiRequest),
-    output: JSON.stringify(openaiResponse),
-  } as LogSpanContent,
-});
-
-trace.update({ status: 'success' });
-trace.end();
-
-await monitor.flush(); // flush IS async
-```
-
-### Approach 3: Python SDK (adaline-client)
-
-```python
-import os
-from adaline import Adaline
-
-adaline = Adaline(api_key=os.environ["ADALINE_API_KEY"])
-monitor = adaline.init_monitor(project_id="your-project-id")
-
-trace = monitor.log_trace(name="chat-request")
-
-span = trace.log_span(
-    name="gpt-4o-call",
-    content={
-        "type": "Model",
-        "input": json.dumps(openai_request),
-        "output": json.dumps(openai_response),
-    },
-)
-span.end(status="success")
-trace.end(status="success")
-
-monitor.flush()
-```
-
 ## Integration Patterns
 
 ### Single-service logging
 
-One service creates a trace and adds all its spans directly. Use `monitor.logTrace()` then `trace.logSpan()` for each operation.
-
-### Distributed tracing with referenceId
-
-When multiple services contribute spans to a single logical trace:
-
-1. Service A creates the trace with a `referenceId` (e.g., the request UUID)
-2. Service B adds spans using `traceReferenceId` to find the trace without knowing the internal `traceId`
-
-```typescript
-// Service A
-monitor.logTrace({ name: 'orchestrator', referenceId: requestId, status: 'unknown' }); // SYNC
-
-// Service B (later, different process)
-const trace = monitor.logTrace({ name: 'retrieval-service', referenceId: requestId, status: 'unknown' });
-trace.logSpan({
-  name: 'retrieval-step',
-  ...
-});
-```
-
-### Session tracking
-
-Group related traces (e.g., turns in a conversation) under a sessionId:
-
-```typescript
-monitor.logTrace({
-  name: 'turn-3',
-  sessionId: conversationId,
-  status: 'unknown',
-});
-```
-
-### User feedback logging
-
-Attach feedback after the fact using PATCH /v2/logs/trace:
-
-```bash
-curl -X PATCH https://api.adaline.ai/v2/logs/trace \
-  -H "Authorization: Bearer $ADALINE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "traceId": "tr_abc123",
-    "attributes": {
-      "operations": [
-        { "operation": "create", "key": "user_feedback", "value": "thumbs_up" }
-      ]
-    }
-  }'
-```
+Use the SDK monitor. Create a trace, create spans from that trace, call `end()`, then flush before process exit.
 
 ### Nested spans
 
-Use `parentReferenceId` to create span trees within a trace:
-
 ```typescript
-trace.logSpan({ name: 'agent-loop', referenceId: 'loop-1', status: 'unknown' });
-trace.logSpan({ name: 'tool-call', parentReferenceId: 'loop-1', status: 'success' });
-trace.logSpan({ name: 'llm-response', parentReferenceId: 'loop-1', status: 'success' });
+const parent = trace.logSpan({ name: 'agent-loop', referenceId: 'loop-1' });
+const child = parent.logSpan({ name: 'tool-call' });
+child.end();
+parent.end();
 ```
+
+```python
+parent = trace.log_span(name="agent-loop", reference_id="loop-1")
+child = parent.log_span(name="tool-call")
+child.end()
+parent.end()
+```
+
+### Distributed tracing
+
+Use REST `POST /logs/span` or raw SDK `logsApi`/`logs_api` with `traceReferenceId` / `trace_reference_id` when a different process needs to attach a span to an existing trace.
+
+### User feedback and trace metadata
+
+Use `PATCH /logs/trace` with `logTrace.attributes` and `logTrace.tags` operation arrays.
 
 ## Best Practices
 
-1. Pass the exact provider request and response objects as JSON strings in `input`/`output` — Adaline parses them for token counts, model names, and prompt rendering
-2. Always set `startedAt` and `endedAt` for accurate latency measurement — capture timestamps before and after the operation
-3. Use `referenceId` for any distributed system where multiple services instrument the same trace
-4. Use `sessionId` for multi-turn conversations so you can replay full sessions in the dashboard
-5. Call `monitor.flush()` before process exit to ensure buffered spans are sent
-6. Set `status: 'failure'` and include error details in `output` when operations fail — this enables error rate dashboards
+1. Store provider request/response bodies as JSON strings in span `input` and `output`.
+2. Use `referenceId` on traces and spans so distributed systems can stitch work together.
+3. Use `sessionId` for multi-turn chats or long-running workflows.
+4. End spans before ending traces; trace end will also end child spans as a safety net.
+5. Await `monitor.flush()` in Python and TypeScript before shutdown/serverless return.
+6. In Python, pass generated `LogSpanContent(...)` wrapper objects, not raw dictionaries, for SDK span content.
 
 ## References
 
-See references/api.md for the full REST API reference with all request/response schemas.
-See references/typescript-sdk.md for the complete TypeScript SDK reference with content type builders.
-See references/python-sdk.md for the complete Python SDK reference with async support.
+See references/api.md for REST payloads.
+See references/typescript-sdk.md for TypeScript SDK usage.
+See references/python-sdk.md for Python SDK usage.

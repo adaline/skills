@@ -1,396 +1,162 @@
-# Adaline Evaluations API Reference
+# Adaline Evaluations REST API Reference
 
-Base URL: `https://api.adaline.ai/v1`
+Base URL: `https://api.adaline.ai/v2`
 
-Authentication: all requests require the header `x-api-key: <ADALINE_API_KEY>`.
+All requests require: `Authorization: Bearer $ADALINE_API_KEY`
 
 ---
 
-## 1. Create Evaluation
+## POST /prompts/{promptId}/evaluations
 
-Trigger a new evaluation run for a prompt against a dataset.
+Create an evaluation run.
 
-```
-POST /prompts/{promptId}/evaluations
-```
-
-### Path Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `promptId` | string | yes | ID of the prompt to evaluate |
-
-### Request Body (JSON)
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `datasetId` | string | yes | ID of the dataset to run the prompt against |
-| `evaluatorIds` | string[] | no | IDs of evaluators to run; omit to run all active evaluators on the prompt |
-
-### Response (201)
+Request body:
 
 ```json
 {
-  "id": "eval_01j9xkq2...",
-  "promptId": "pmt_01j8abc...",
-  "datasetId": "ds_01j7xyz...",
+  "evaluatorId": "evaluator_abc123",
+  "datasetId": "dataset_abc123"
+}
+```
+
+`evaluatorId` and `datasetId` are optional in the generated schema, but a useful run normally includes an evaluator; the evaluator itself already points at a dataset.
+
+Response: `202 Accepted` with an `Evaluation` object:
+
+```json
+{
+  "runId": "run_abc123",
+  "evaluatorId": "evaluator_abc123",
+  "datasetId": "dataset_abc123",
   "status": "queued",
   "progress": {
-    "totalRows": 120,
+    "totalRows": 100,
     "completedRows": 0,
     "failedRows": 0,
     "percent": 0
   },
-  "metrics": null,
-  "createdAt": "2024-11-15T10:30:00Z",
-  "updatedAt": "2024-11-15T10:30:00Z"
+  "metrics": {
+    "passRuns": 0,
+    "failRuns": 0,
+    "unknownRuns": 0,
+    "totalCost": 0,
+    "totalLatency": 0,
+    "totalTokenCount": 0
+  },
+  "timeline": {}
 }
 ```
 
-### curl Example
-
-```bash
-curl -X POST "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations" \
-  -H "x-api-key: $ADALINE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "datasetId": "ds_01j7xyz",
-    "evaluatorIds": ["ev_01jaabc", "ev_01jabcd"]
-  }'
-```
+Use `runId` as `{evaluationId}` in all follow-up calls.
 
 ---
 
-## 2. List Evaluations
+## GET /prompts/{promptId}/evaluations
 
-List all evaluation runs for a prompt, with progress and metrics.
+List evaluation runs for a prompt.
 
+Query params: `status`, `evaluatorId`, `datasetId`, `sort`, `createdAfter`, `createdBefore`, `limit`, `cursor`.
+
+```bash
+curl "https://api.adaline.ai/v2/prompts/prompt_abc123/evaluations?status=completed&limit=20" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-GET /prompts/{promptId}/evaluations
-```
 
-### Path Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `promptId` | string | yes | ID of the prompt |
-
-### Query Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `limit` | integer | no | Number of results to return (default: 20, max: 100) |
-| `cursor` | string | no | Pagination cursor from previous response `nextCursor` |
-| `status` | string | no | Filter by status: `queued`, `running`, `completed`, `failed`, `cancelled`, `cancelling` |
-
-### Response (200)
+Response envelope:
 
 ```json
 {
-  "data": [
+  "evaluations": [
     {
-      "id": "eval_01j9xkq2...",
-      "promptId": "pmt_01j8abc...",
-      "datasetId": "ds_01j7xyz...",
+      "runId": "run_abc123",
+      "evaluatorId": "evaluator_abc123",
+      "datasetId": "dataset_abc123",
       "status": "completed",
-      "progress": {
-        "totalRows": 120,
-        "completedRows": 120,
-        "failedRows": 0,
-        "percent": 100
-      },
-      "metrics": {
-        "passRuns": 98,
-        "failRuns": 18,
-        "unknownRuns": 4,
-        "totalCost": 0.2341,
-        "totalLatency": 148200,
-        "totalTokenCount": 84320
-      },
-      "createdAt": "2024-11-15T10:30:00Z",
-      "updatedAt": "2024-11-15T10:45:12Z"
+      "progress": { "totalRows": 100, "completedRows": 100, "failedRows": 0, "percent": 100 },
+      "metrics": { "passRuns": 92, "failRuns": 6, "unknownRuns": 2, "totalCost": 0.12, "totalLatency": 84000, "totalTokenCount": 45000 },
+      "timeline": {}
     }
   ],
-  "nextCursor": "cur_01jabc...",
-  "hasMore": true
+  "pagination": { "limit": 20, "returned": 1, "hasMore": false, "nextCursor": null }
 }
-```
-
-### curl Example
-
-```bash
-curl "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations?limit=20&status=completed" \
-  -H "x-api-key: $ADALINE_API_KEY"
 ```
 
 ---
 
-## 3. Get Evaluation
+## GET /prompts/{promptId}/evaluations/{evaluationId}
 
-Get the current status, progress, and metrics for a single evaluation run.
-
-```
-GET /prompts/{promptId}/evaluations/{evaluationId}
-```
-
-### Path Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `promptId` | string | yes | ID of the prompt |
-| `evaluationId` | string | yes | ID of the evaluation run |
-
-### Response (200)
-
-```json
-{
-  "id": "eval_01j9xkq2...",
-  "promptId": "pmt_01j8abc...",
-  "datasetId": "ds_01j7xyz...",
-  "status": "running",
-  "progress": {
-    "totalRows": 120,
-    "completedRows": 74,
-    "failedRows": 2,
-    "percent": 63
-  },
-  "metrics": null,
-  "createdAt": "2024-11-15T10:30:00Z",
-  "updatedAt": "2024-11-15T10:38:45Z"
-}
-```
-
-`metrics` is `null` while the evaluation is not yet `completed`. Once completed:
-
-```json
-{
-  "id": "eval_01j9xkq2...",
-  "status": "completed",
-  "progress": {
-    "totalRows": 120,
-    "completedRows": 120,
-    "failedRows": 0,
-    "percent": 100
-  },
-  "metrics": {
-    "passRuns": 98,
-    "failRuns": 18,
-    "unknownRuns": 4,
-    "totalCost": 0.2341,
-    "totalLatency": 148200,
-    "totalTokenCount": 84320
-  },
-  "createdAt": "2024-11-15T10:30:00Z",
-  "updatedAt": "2024-11-15T10:45:12Z"
-}
-```
-
-### curl Example
+Get one evaluation run by `runId`.
 
 ```bash
-curl "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations/eval_01j9xkq2" \
-  -H "x-api-key: $ADALINE_API_KEY"
-```
-
-### Polling Pattern
-
-Poll every 5–10 seconds until `status` is a terminal state (`completed`, `failed`, `cancelled`):
-
-```bash
-while true; do
-  STATUS=$(curl -s "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations/eval_01j9xkq2" \
-    -H "x-api-key: $ADALINE_API_KEY" | jq -r '.status')
-  echo "Status: $STATUS"
-  if [[ "$STATUS" == "completed" || "$STATUS" == "failed" || "$STATUS" == "cancelled" ]]; then
-    break
-  fi
-  sleep 5
-done
+curl "https://api.adaline.ai/v2/prompts/prompt_abc123/evaluations/run_abc123" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
 
 ---
 
-## 4. Get Evaluation Results
+## GET /prompts/{promptId}/evaluations/{evaluationId}/results
 
-Fetch per-row results for a completed evaluation. Each row includes grade, score, reason, cost, latency, and token count.
+List per-row results.
 
+Query params:
+- `grade`: `pass`, `fail`, or `unknown`
+- `expand`: `row`
+- `sort`: `createdAt:asc`, `createdAt:desc`, `score:asc`, or `score:desc`
+- `limit`, `cursor`
+
+```bash
+curl "https://api.adaline.ai/v2/prompts/prompt_abc123/evaluations/run_abc123/results?grade=fail&expand=row&sort=score:asc&limit=50" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
-GET /prompts/{promptId}/evaluations/{evaluationId}/results
-```
 
-### Path Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `promptId` | string | yes | ID of the prompt |
-| `evaluationId` | string | yes | ID of the evaluation run |
-
-### Query Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `limit` | integer | no | Number of results per page (default: 50, max: 200) |
-| `cursor` | string | no | Pagination cursor from previous response `nextCursor` |
-| `grade` | string | no | Filter by grade: `pass`, `fail`, or `unknown` |
-| `expand` | string | no | Pass `row` to include the full dataset row input in each result |
-| `sort` | string | no | Sort field: `score` (ascending) or `-score` (descending) |
-
-### Response (200)
+Response envelope:
 
 ```json
 {
-  "data": [
+  "results": [
     {
-      "id": "res_01jabc...",
-      "evaluationId": "eval_01j9xkq2...",
-      "rowId": "row_01j6def...",
-      "evaluatorId": "ev_01jaabc...",
+      "id": "result_abc123",
+      "rowId": "row_abc123",
       "grade": "fail",
-      "score": 0.2,
-      "reason": "The response omitted the required citation. Expected at least one source reference.",
+      "score": 0.42,
+      "reason": "The response omitted the required citation.",
       "cost": 0.0018,
       "latency": 1240,
       "tokenCount": 712,
-      "row": null,
-      "createdAt": "2024-11-15T10:42:11Z"
-    },
-    {
-      "id": "res_01jabd...",
-      "evaluationId": "eval_01j9xkq2...",
-      "rowId": "row_01j6deg...",
-      "evaluatorId": "ev_01jaabc...",
-      "grade": "pass",
-      "score": 0.91,
-      "reason": "Response is accurate, cites two sources, and stays within the requested word count.",
-      "cost": 0.0021,
-      "latency": 1580,
-      "tokenCount": 834,
-      "row": null,
-      "createdAt": "2024-11-15T10:42:18Z"
+      "createdAt": 1713657600000,
+      "row": {}
     }
   ],
-  "nextCursor": "cur_01jabe...",
-  "hasMore": true
+  "pagination": { "limit": 50, "returned": 1, "hasMore": false, "nextCursor": null }
 }
-```
-
-When `expand=row` is passed, each result includes the full dataset row:
-
-```json
-{
-  "row": {
-    "id": "row_01j6def...",
-    "variables": {
-      "topic": "climate change",
-      "audience": "high school students"
-    }
-  }
-}
-```
-
-### Result Fields
-
-| Field | Type | Description |
-|---|---|---|
-| `grade` | string | `pass`, `fail`, or `unknown` |
-| `score` | number | 0.0–1.0 numeric score from the evaluator |
-| `reason` | string | Evaluator's explanation for the grade and score |
-| `cost` | number | Cost in dollars for this row's model call |
-| `latency` | number | Latency in milliseconds for this row's model call |
-| `tokenCount` | number | Total tokens consumed for this row |
-
-### curl Example — Fetch Failing Results
-
-```bash
-curl "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations/eval_01j9xkq2/results?grade=fail&expand=row&sort=-score&limit=50" \
-  -H "x-api-key: $ADALINE_API_KEY"
-```
-
-### Pagination Example
-
-```bash
-CURSOR=""
-while true; do
-  URL="https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations/eval_01j9xkq2/results?limit=200"
-  if [[ -n "$CURSOR" ]]; then
-    URL="${URL}&cursor=${CURSOR}"
-  fi
-  RESPONSE=$(curl -s "$URL" -H "x-api-key: $ADALINE_API_KEY")
-  echo "$RESPONSE" | jq '.data[] | {grade, score, reason}'
-  HAS_MORE=$(echo "$RESPONSE" | jq -r '.hasMore')
-  if [[ "$HAS_MORE" != "true" ]]; then
-    break
-  fi
-  CURSOR=$(echo "$RESPONSE" | jq -r '.nextCursor')
-done
 ```
 
 ---
 
-## 5. Cancel Evaluation
+## POST /prompts/{promptId}/evaluations/{evaluationId}/cancel
 
-Cancel a running or queued evaluation. Rows already in-flight may still complete before the status transitions to `cancelled`.
-
-```
-POST /prompts/{promptId}/evaluations/{evaluationId}/cancel
-```
-
-### Path Parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `promptId` | string | yes | ID of the prompt |
-| `evaluationId` | string | yes | ID of the evaluation run |
-
-### Response (200)
-
-```json
-{
-  "id": "eval_01j9xkq2...",
-  "promptId": "pmt_01j8abc...",
-  "datasetId": "ds_01j7xyz...",
-  "status": "cancelling",
-  "progress": {
-    "totalRows": 120,
-    "completedRows": 74,
-    "failedRows": 2,
-    "percent": 63
-  },
-  "metrics": null,
-  "createdAt": "2024-11-15T10:30:00Z",
-  "updatedAt": "2024-11-15T10:41:00Z"
-}
-```
-
-The status will transition from `cancelling` to `cancelled` once in-flight rows finish. Poll the Get Evaluation endpoint to confirm.
-
-### curl Example
+Cancel a queued or running evaluation.
 
 ```bash
-curl -X POST "https://api.adaline.ai/v1/prompts/pmt_01j8abc/evaluations/eval_01j9xkq2/cancel" \
-  -H "x-api-key: $ADALINE_API_KEY"
+curl -X POST "https://api.adaline.ai/v2/prompts/prompt_abc123/evaluations/run_abc123/cancel" \
+  -H "Authorization: Bearer $ADALINE_API_KEY"
 ```
+
+Returns the updated `Evaluation`.
 
 ---
 
-## Error Responses
+## Status and Grade Values
 
-All endpoints return standard error envelopes:
+Evaluation status: `queued`, `running`, `completed`, `failed`, `cancelled`, `cancelling`.
 
-```json
-{
-  "error": {
-    "code": "not_found",
-    "message": "Evaluation eval_01j9xkq2 not found."
-  }
-}
-```
+Result grade: `pass`, `fail`, `unknown`.
 
-| HTTP Status | Code | Meaning |
-|---|---|---|
-| 400 | `invalid_request` | Missing required field or invalid value |
-| 401 | `unauthorized` | Missing or invalid `x-api-key` |
-| 404 | `not_found` | `promptId`, `datasetId`, or `evaluationId` does not exist |
-| 409 | `conflict` | Cannot cancel an evaluation that is already `completed` or `cancelled` |
-| 429 | `rate_limited` | Concurrent evaluation limit (5) reached; wait for a run to finish |
-| 500 | `internal_error` | Adaline server error; retry with exponential backoff |
+---
+
+## Common Pitfalls
+
+- Use the v2 host and bearer auth.
+- Send singular `evaluatorId`; the current create body does not use the old plural evaluator field.
+- Do not expect response field `id`; use `runId`.
+- Do not use `sort=-score`; use `score:desc`.

@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 
 try:
     import yaml
-except ImportError:
-    sys.exit("pyyaml is required — run: pip install pyyaml")
+except ImportError:  # pragma: no cover - fallback keeps validation usable in clean shells.
+    yaml = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILLS_ROOT = ROOT / "skills"
@@ -30,6 +30,20 @@ SKILLS_ROOT = ROOT / "skills"
 KEBAB_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 DOUBLE_HYPHEN_RE = re.compile(r"--")
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+STALE_PATTERNS = [
+    (re.compile(r"https://api\.adaline\.ai/v1\b"), "uses old v1 API host"),
+    (re.compile(r"\bx-api-key\b"), "uses old x-api-key auth header"),
+    (re.compile(r"\bpageSize\b|\bpage=1\b"), "uses old page/pageSize pagination"),
+    (re.compile(r"/prompts/\{promptId\}/versions\b"), "mentions removed prompt versions endpoint"),
+    (re.compile(r"\bevaluatorIds\b"), "uses old plural evaluatorIds field"),
+    (re.compile(r"\browIds\b"), "uses old dynamic-column rowIds field"),
+    (re.compile(r"\bdynamic-function\b"), "mentions removed dynamic-function column type"),
+    (re.compile(r"POST\s+/v2/deployments\b|POST\s+\|\s+/v2/deployments\b"), "mentions unsupported public create-deployment API"),
+    (re.compile(r"\bmonitor\.logSpan\("), "mentions removed top-level monitor.logSpan call"),
+    (re.compile(r"\bmonitor\.log_span\("), "mentions removed top-level monitor.log_span call"),
+    (re.compile(r"\btrace\.end\(status="), "uses old Python trace.end(status=...) form"),
+    (re.compile(r"\bspan\.end\(status="), "uses old Python span.end(status=...) form"),
+]
 
 NAME_MAX = 64
 DESC_MIN = 10
@@ -100,10 +114,23 @@ def extract_frontmatter(text: str) -> tuple[dict | None, str, str | None]:
     raw_yaml = text[3:closing].strip()
     body = text[closing + 4:].strip()
 
-    try:
-        parsed = yaml.safe_load(raw_yaml)
-    except yaml.YAMLError as exc:
-        return None, body, f"frontmatter YAML is invalid: {exc}"
+    if yaml is not None:
+        try:
+            parsed = yaml.safe_load(raw_yaml)
+        except yaml.YAMLError as exc:
+            return None, body, f"frontmatter YAML is invalid: {exc}"
+    else:
+        parsed = {}
+        for line in raw_yaml.splitlines():
+            if not line.strip():
+                continue
+            if ":" not in line:
+                return None, body, f"frontmatter line is invalid without PyYAML: {line!r}"
+            key, value = line.split(":", 1)
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            parsed[key.strip()] = value
 
     if not isinstance(parsed, dict):
         return None, body, "frontmatter must be a YAML mapping (key: value pairs)"
@@ -194,6 +221,22 @@ def check_body(pkg: SkillPackage, body: str, report: LintReport) -> None:
         )
 
 
+def check_stale_contract_patterns(pkg: SkillPackage, report: LintReport) -> None:
+    """Catch high-risk stale Adaline API/SDK patterns in skill and reference docs."""
+    files = [pkg.skill_md]
+    if pkg.refs_dir.is_dir():
+        files.extend(sorted(f for f in pkg.refs_dir.iterdir() if f.is_file() and not f.name.startswith(".")))
+
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(ROOT)
+        for pattern, message in STALE_PATTERNS:
+            match = pattern.search(text)
+            if match:
+                line = text[: match.start()].count("\n") + 1
+                report.add(pkg.dir_name, f"{rel}:{line}: {message}")
+
+
 # ── Orchestration ────────────────────────────────────────────────────────────
 
 
@@ -212,6 +255,7 @@ def lint_skill(pkg: SkillPackage, report: LintReport) -> None:
     check_naming(pkg, data, report)
     check_description(pkg, data, report)
     check_body(pkg, body, report)
+    check_stale_contract_patterns(pkg, report)
 
 
 def discover_skills() -> list[SkillPackage]:

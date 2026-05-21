@@ -1,164 +1,149 @@
 ---
 name: adaline-datasets
-description: "Create and manage evaluation datasets in Adaline. Use when building test cases for prompt evaluation, importing CSV data, managing dataset columns and rows, or setting up dynamic columns."
+description: "Create and manage evaluation datasets in Adaline. Use when building test cases, adding dataset columns/rows, importing data, or triggering dynamic columns."
 ---
 
 # Adaline Datasets
 
 ## Concepts
 
-Datasets in Adaline are structured tables of test cases used for prompt evaluation. Each dataset maps to a prompt through column names that match prompt variable names exactly.
+Datasets are structured test cases for evaluations. Rows supply prompt inputs and optional expected values. Columns define the cell modality or dynamic generation source.
 
 Key terms:
-- **Dataset** — a named table of test cases tied to a project
-- **Column** — maps to a prompt variable; name must match the variable exactly
-- **Row** — a single test case with values for each column
-- **Dynamic column** — a column whose values are computed (by a prompt or external API) rather than entered manually
-- **Column types** — `static` (manual entry), `prompt` (computed by another prompt in Adaline), `api` (fetched from an external API)
+- **Dataset** — table of evaluation cases in a project
+- **Column** — named field; types are `static`, `prompt`, or `api`
+- **Row** — one test case; values are keyed by column ID or column name
+- **Dynamic column** — `prompt` or `api` column whose values are generated on demand
 
 ## Configuration
 
-Set these environment variables when your Adaline credentials are available:
-- `ADALINE_API_KEY` — your workspace API key (from Settings > API Keys at app.adaline.ai)
-- `projectId` — your project ID (from the dashboard sidebar)
+Set these environment variables when credentials are available:
+- `ADALINE_API_KEY` — workspace API key from Admin > API Keys
+- `ADALINE_PROJECT_ID` — project ID
 
-You can start integrating before you have credentials. All code examples use placeholder values — replace them with real values when ready.
+Base URL: `https://api.adaline.ai/v2`
 
-There is no Adaline SDK for datasets. All operations use the REST API directly.
+## Key Rule: Use Current Batch Shapes
 
-## Key Rule: Column Names Must Match Prompt Variables
-
-If a prompt contains `{{user_question}}`, the dataset column name must be `user_question` (no braces, exact casing). A mismatch means the dataset row values will not populate the prompt variables during evaluation.
+Column creation takes `{ "columns": [...] }`. Row creation takes `{ "rows": [...] }`. Do not send a single bare column object to `/columns`.
 
 ## Quick Triage
 
 | Symptom | First Fix |
 |---|---|
-| Row values not populating prompt | Check column name matches prompt variable exactly |
-| API returns 400 on row add | Verify `valuesBy=columnName` param and value format `{ "col": { "value": "..." } }` |
-| More than 100 rows needed | Batch into multiple POST requests, max 100 rows each |
-| Dynamic column not computing | Call POST /datasets/{id}/dynamic-columns/fetch to trigger |
-| Pagination missing rows | Use `cursor` from previous response, keep `limit` consistent |
+| Column add fails | Wrap columns in `{ "columns": [...] }` |
+| Row values not applied | Use `valuesBy=columnName` when keys are names |
+| Dynamic fetch ignored rows | Use `datasetRowIds`; the shorter legacy row-id key is not accepted |
+| Pagination missing rows | Use `pagination.nextCursor` |
+| Python snippets return coroutine | Await SDK methods |
 
-## Creating a Dataset (API Approach)
-
-Datasets have no SDK. Use direct HTTP calls with your API key.
-
-### Step 1: Create the dataset
+## Creating a Dataset
 
 ```bash
-curl -X POST https://api.adaline.ai/v2/datasets \
+curl -X POST "https://api.adaline.ai/v2/datasets" \
   -H "Authorization: Bearer $ADALINE_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "projectId": "proj_abc123",
-    "title": "My Eval Dataset",
-    "description": "Test cases for the support prompt"
+    "projectId": "project_abc123",
+    "title": "Support eval set",
+    "icon": { "type": "emoji", "value": "📚" },
+    "description": "Support questions and expected answers"
   }'
 ```
 
-### Step 2: Add columns matching prompt variables
+## Adding Columns
 
 ```bash
-curl -X POST https://api.adaline.ai/v2/datasets/{datasetId}/columns \
+curl -X POST "https://api.adaline.ai/v2/datasets/dataset_abc123/columns" \
   -H "Authorization: Bearer $ADALINE_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "user_question",
-    "type": "static"
-  }'
-```
-
-### Step 3: Add rows (up to 100 per request)
-
-```bash
-curl -X POST "https://api.adaline.ai/v2/datasets/{datasetId}/rows?valuesBy=columnName" \
-  -H "Authorization: Bearer $ADALINE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "rows": [
+    "columns": [
+      { "name": "question", "type": "static" },
+      { "name": "expected_answer", "type": "static" },
       {
-        "values": {
-          "user_question": { "value": "How do I reset my password?" }
-        }
-      },
-      {
-        "values": {
-          "user_question": { "value": "Where is my order?" }
-        }
+        "name": "draft_answer",
+        "type": "prompt",
+        "settings": { "promptId": "prompt_abc123" }
       }
     ]
   }'
 ```
 
-## Row Value Format
+API dynamic column:
 
-When using `valuesBy=columnName` (recommended), row values are keyed by column name:
-
-```json
-{
-  "column_name": { "value": "the content" }
-}
-```
-
-When using `valuesBy=columnId` (default), keys are column IDs from the dataset definition.
-
-Always prefer `valuesBy=columnName` for readability and portability.
-
-## Dynamic Columns
-
-Dynamic columns compute their values automatically instead of requiring manual entry.
-
-**Type: prompt** — another Adaline prompt generates the value for each row. Configure with:
-```json
-{
-  "name": "expected_answer",
-  "type": "prompt",
-  "settings": {
-    "promptId": "prompt_xyz789"
-  }
-}
-```
-
-**Type: api** — an external HTTP endpoint returns the value. Configure with:
 ```json
 {
   "name": "retrieved_context",
   "type": "api",
   "settings": {
     "method": "POST",
-    "url": "https://my-rag-service.com/retrieve",
-    "headers": { "Authorization": "Bearer {{API_KEY}}" },
-    "bodyTemplate": "{ \"query\": \"{{user_question}}\" }"
+    "url": "https://example.com/retrieve",
+    "headers": { "Authorization": "Bearer token" },
+    "bodyTemplate": "{ \"query\": \"{{question}}\" }"
   }
 }
 ```
 
-Trigger computation for all rows:
+## Adding Rows
+
 ```bash
-curl -X POST https://api.adaline.ai/v2/datasets/{datasetId}/dynamic-columns/fetch \
-  -H "Authorization: Bearer $ADALINE_API_KEY"
+curl -X POST "https://api.adaline.ai/v2/datasets/dataset_abc123/rows?valuesBy=columnName" \
+  -H "Authorization: Bearer $ADALINE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rows": [
+      {
+        "values": {
+          "question": { "value": "How do I reset my password?" },
+          "expected_answer": { "value": "Send the reset link." }
+        }
+      }
+    ]
+  }'
 ```
 
-## Pagination
+## Dynamic Columns
 
-All list endpoints use cursor-based pagination:
-
+```bash
+curl -X POST "https://api.adaline.ai/v2/datasets/dataset_abc123/dynamic-columns/fetch" \
+  -H "Authorization: Bearer $ADALINE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "columnIds": ["column_abc123"],
+    "datasetRowIds": ["row_abc123"],
+    "runMode": "all"
+  }'
 ```
-GET /v2/datasets/{id}/rows?limit=50&cursor=<cursor>&sort=asc
+
+`runMode` can be `all`, `failed`, or `first`.
+
+## SDK Usage
+
+```typescript
+await adaline.datasets.list({ projectId, limit: 20 });
+await adaline.datasets.create({ dataset });
+await adaline.datasets.columns.create({ datasetId, columns });
+await adaline.datasets.rows.create({ datasetId, valuesBy: 'columnName', rows });
+await adaline.datasets.columns.fetchDynamic({ datasetId, query });
 ```
 
-Response includes `nextCursor`. Pass it as `cursor` in the next request. Stop when `nextCursor` is null.
+```python
+await adaline.datasets.list(project_id=project_id, limit=20)
+await adaline.datasets.create(dataset=dataset)
+await adaline.datasets.columns.create(dataset_id=dataset_id, columns=columns)
+await adaline.datasets.rows.create(dataset_id=dataset_id, values_by="columnName", rows=rows)
+await adaline.datasets.columns.fetch_dynamic(dataset_id=dataset_id, query=query)
+```
 
 ## Best Practices
 
-1. Use `valuesBy=columnName` when adding rows — more readable, survives column reordering
-2. Batch row additions up to 100 rows per request to reduce API calls
-3. Use CSV import via the Adaline UI for bulk data (hundreds of rows)
-4. Add all columns before adding rows — avoids partial row updates
-5. For dynamic columns, add static columns first, populate rows, then add and fetch dynamic columns
-6. Store `datasetId` and `columnId` values — you will need them for updates and deletes
+1. Prefer `valuesBy=columnName` for authoring fixtures; use column IDs for immutable machine integrations.
+2. Batch rows and columns when possible.
+3. Add static input columns first, then rows, then dynamic columns.
+4. Use `datasetRowIds` to rerun dynamic generation for a focused subset.
+5. Keep dataset column names aligned with prompt variables where rows feed prompt evaluations.
 
 ## References
 
-See references/api.md for the full REST API reference with all 13 endpoints, request schemas, and response examples.
+See references/api.md for the full REST contract.
